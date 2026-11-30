@@ -19,7 +19,7 @@ from pathlib import Path
 
 import numpy as np
 
-from vf_mode import announce_vf_mode, compile_target, resolve_vf_mode
+from vf_mode import announce_vf_mode, compile_target, resolve_vf_language, resolve_vf_mode
 
 os.environ.setdefault("TORCH_DEVICE_BACKEND_AUTOLOAD", "0")
 os.environ.setdefault("TILELANG_DISABLE_CACHE", "1")
@@ -484,7 +484,7 @@ def patch_simtvf_ffi() -> None:
     ``tilelang.language.vf`` (2-arg or patched 3-arg). Prefer the stock Ascend
     wrapper; only fall back to a local 3-arg shim if needed.
     """
-    import tilelang.ascend.language as T
+    T = resolve_vf_language()
     from tilelang import _ffi_api
 
     # Stock Ascend dialect already wires SimtVF — verify FFI arity.
@@ -520,7 +520,12 @@ def patch_simtvf_ffi() -> None:
             return _ffi_api.SimtVF(normalized, int(latency))
 
     T.SimtVF = SimtVF
-    print("PATCHED SimtVF FFI shim on tilelang.ascend.language", flush=True)
+    # Re-bridge in case resolve_vf_language() already copied the (now-replaced)
+    # stock frame onto tilelang.language before this shim ran.
+    import tilelang.language as _tl_lang
+
+    _tl_lang.SimtVF = SimtVF
+    print(f"PATCHED SimtVF FFI shim on {T.__name__}", flush=True)
 
 
 
