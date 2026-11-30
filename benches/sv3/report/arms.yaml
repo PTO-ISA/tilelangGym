@@ -1,0 +1,62 @@
+# benches/sv3/report/arms.yaml
+# SV3 GEMV / thin-GEMM loop-carried fp32 partial-sum RF stress.
+# SIMT arm freshly measured (cann_91b3 / Ascend950PR_9599, 2026-11-30);
+# SIMD arm carried from the pinned Oct-15 PASS/FAIL rollup (sv3d DSL twin);
+# SIMT SoftLib + simd-pto (sv3v) deferred / red per benches/sv3/VERDICT.md.
+st: sv3
+aims: >-
+  GEMV/thin-GEMM loop-carried fp32 partial-sum RF stress:
+  Acc[M,VL] += A[k,M,VL]*x[k] (broadcast x[k]) for k in 0..K-1, then Out = Acc.
+  Compare keep (Acc live across K) vs split (chunk CM, flush once per chunk);
+  M in {24,32}, VL=64, K=16, T=32. Establish SIMT Ascend-default el/cyc + IPC
+  + LDS.32 reload profile, and the SIMD PTO-DSL advantage over it.
+
+design: >-
+  SimtVF T=32 keep/split, fp16 A/x, fp32 Acc in fragment RF, A/x reload from
+  shared each K; SIMD twin sv3d keeps Acc in VL vregs and vloads A each K.
+  Primary metric el/cyc = (M*VL) / VF_cyc.
+
+spine:
+  - id: simd_dsl_best
+    label: SIMD PTO-DSL best (sv3d twin)
+    path: dsl
+    role: simd_best
+    el_cyc: null
+    notes: >-
+      Historical pinned measurement (Oct-15, tilelang tip a3012088):
+      m24 keep wall 3.14us vs simt 6.79us (2.16x); m32 split_cm16 wall 6.88us vs
+      7.79us (1.13x); VF ratio simt/DSL 11.1x (m24) / 1.61x (m32 split).
+      Fresh sv3d VF_cyc NOT re-measured (ptoas.mlir / ptodsl env not wired for
+      this user on pto-b10) — el_cyc left null, no invented number.
+  - id: simt_asc_default
+    label: SIMT Ascend default lowering (m32 keep)
+    path: simt_asc
+    role: simt_asc
+    el_cyc: 0.2355
+    VF: 8696
+    mid_ipc_W: 0.30
+    notes: >-
+      Fresh cann_91b3 Ascend950PR_9599 opsim 2026-11-30. LDS.32 (2xfp16) A reload
+      each K; FFMA-dominant. Sensitivity: m24 keep 0.2283 (VF 6729), m32 split_cm16
+      0.2208 (VF 9277). LDS_width=32.
+    LDS_width: 32
+    artifacts:
+      trace: report/artifacts/sv3_m32_vl64_k16_t32_keep/trace.json
+      instr_csv: report/artifacts/sv3_m32_vl64_k16_t32_keep/instr_exe.csv
+      E: 2048
+      running_ipc_png: report/plots/simt_asc_m32keep_running_ipc_pr9.png
+  - id: softlib_simt
+    label: SIMT SoftLib / handcraft
+    path: softlib_simt
+    role: simt_hand
+    el_cyc: null
+    notes: Deferred per benches/sv3/VERDICT.md (simt-pto SoftLib out of scope for SV3).
+
+# Sensitivity + blocked paths — never in ANALYSIS conclusion tables.
+trail:
+  - id: simt_asc_m24_keep
+    reason: M=24 sensitivity; el_cyc 0.2283 VF 6729 (same arm, smaller tile)
+  - id: simt_asc_m32_split_cm16
+    reason: split arm; el_cyc 0.2208 VF 9277 (chunk-flush tax ~-6% vs keep)
+  - id: simd_pto_sv3v
+    reason: red — TileLang->PTODSL frontend unavailable (ModuleNotFoundError ptodsl); per VERDICT 0/61
