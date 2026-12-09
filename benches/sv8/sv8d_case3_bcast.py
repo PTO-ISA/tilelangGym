@@ -10,7 +10,14 @@ Assumes G divides VL (G=16, VL=64 → 4 groups per VL chunk).
 
 import argparse
 import ctypes
+import sys
 import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+
+import harness  # noqa: E402  camodel preload before ACL
 
 import numpy as np
 from ptodsl import pto
@@ -186,6 +193,7 @@ def reference(X, R, C, G):
 
 
 def _load_acl():
+    harness.boot()
     lib = ctypes.CDLL("libascendcl.so")
     for n, t in [
         ("aclInit", ctypes.c_char_p),

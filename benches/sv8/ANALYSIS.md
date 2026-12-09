@@ -1,423 +1,260 @@
-# ANALYSIS — SV8 Case-3 G32 SoftLib ≻ SIMD
+# SV8 analysis
 
-**ST id:** `sv8`  
-**When:** Asia/Hong_Kong 2026-10-30 · tip redo + pack-scale PR9 (t566u) + **E=4k SoftLib turning-point (t584u)**  
-**Authorized:** Lok t542u → t548u/t565u/t566u → t573u–t582u → **t584u** → PTO-ISA  
-**Pack / tip:** `/workspace/sv8_g32_sb8_t772u/` + dig `/workspace/sv8_simd_pack_scale_t548u/` + `/workspace/sv8_e4k_simt_win_ipc_t582u/` · plots under `benches/sv8/plots/`  
-**Prior segment harvest (supporting, not replaced):** `ANALYSIS_SB8_SEGMENT_IPC_G32.md` · `sb8_g32_segment_harvest.json`  
-**Arch KS lock (Lok t540u):** npu_skills **`3101`** = default truth; SoftLib **`3510`** = microbench verify layer  
-**Harness cite:** `/workspace/research_topup_2026-10-25/HARNESS_REBUILD.md` + `SKILLS_REBUILD.md` — onesu §6.0* **N/A** for pure VF Case-3 (keep VF el/cyc + IPC primary)  
-**PRC index:** `REGRESSION_salvage_2026-09-17/perf-review-knowledge/perf-review-checklist.md` (gate OK 2026-10-30)
+- Case SV8, group-scale broadcast. Formula match: `group-scale-broadcast` (`Analysis.baseline.md`).
+- Uarch rates: `simt-uarch/simt-uarch.md` (SIMT, CCE cells) and `simd-uarch/simd-uarch.md` (SIMD). Theoretical models: `simt-uarch/SV8-theoretical-simt.md` and `simd-uarch/SV8-theoretical-simd.md`.
+- Ladder and discarded tries: the exploration sections of the two theoretical files.
 
-**Pack-scale update (Lok t566u / dig t548u):** SIMD `pack_ub_vl256` **8.4541** / `keeplive_vbrc_vl256` **7.6920** measured on peanut; PR9 `*_running_ipc_pr9.png` added for both. SoftLib dual_drain **6.7702** leave alone. **No SoT crown / no merge** without Lok yes. Dig: `/workspace/sv8_simd_pack_scale_t548u/` · cite **PRC-SCH-003** · **PRC-IPC-001**.
+## 1. Test-case design
 
-**E=4k SoftLib turning-point (Lok t584u / digs t573u–t582u):** fused+noeps SoftLib vs SIMD keep/pack tile matrix 1k–8k; SoftLib wins **only E=4096** (7.543 vs keep 7.420 / pack 7.038). PR9 mid-IPC SoftLib **2.65** vs keep **0.95** / pack **1.05** — cause = **dual_drain IPC density**, not 1/32-vs-1/64 wastage; pack SMEM_BAR valley noted but SoftLib also beats keep. See **§6.1**. Dig: `/workspace/sv8_e4k_simt_win_ipc_t582u/` · cite **PRC-IPC-001** · **PRC-SCH-003** · **PRC-MEM-002**. **No SoftLib DONE crown / no merge.**
+- `X[R, C]` fp16 in, `Out[R, C]` fp16 out. `G` is the group width, `CG = C / G`.
+- `scale[i, g] = max(1e-6, max |X[i, g*G : (g+1)*G]|)`; `Out[i, j] = X[i, j] * (1 / scale[i, j // G])`.
+- One element is one value of `X`. VF is the `VF_SIMT` (SIMT) or `VF` (SIMD) window, `completion − start + 1`. el/cyc = `8192 / VF`.
+- Case set: the focus shape `R=64, C=128, G=16`. SIMT threads 128 / 256 / 512 / 1024. SIMD lanes 64, no thread sweep.
+- Baseline best SIMT thread is **512** (live sweep, `Analysis.baseline.md`). The kept schedule (Warp reduce, software-pipelined arm `warp_reduce3`) was swept again on the same shape and keeps **1024**.
+- Both kept runs matched the reference with max abs 0.
 
-**Do not touch:** REGRESSION-2 SV5–7 Nx1 outer (`glm53_sv567_*` / t788u_r2).
+**Table 1. Kept cells on the focus shape.**
 
----
+| Mode | Schedule | Cell | VF | el/cyc | Run |
+| --- | --- | --- | ---: | ---: | --- |
+| SIMT | Warp reduce WR3 (pipelined) | thread 1024 | 2577 | 3.18 | `runs/simt-warp_reduce3-r64c128g16-t1024/logs/` |
+| SIMD | Base | lanes 64 | 917 | 8.93 | `runs/simd-live-r64c128g16-t64/logs/` |
 
-## 1. Aims
+## 2. Layout and schedule
 
-| id | Aim |
-|----|-----|
-| **A1** | Case-3 quant-bcast e2e (absmax → scale → mul) at **G32**, E=8192, `era=case3-quant-bcast`. |
-| **A2** | SoftLib SIMT dual_drain vs SIMD: explain via **per-segment mix + PR9 running-IPC+opcode overlay** (not IPC-only). Prior SoftLib≻**paint** SIMD (4.1711); pack_ub measured raw-beats SoftLib — **no crown** until Lok yes. |
-| **A3** | SIMD schedules: VL-resident KEEP-X paint; **pack_ub / keeplive** Legal Case-3 scale (t548u/t565u); recip+VMUL≡VL-res; UB-reload falsified; optional VDIV(x,absmax). Crown only on Lok yes. |
-| **A4** | Case-3 SIMD close must cover `pack_ub_vl256` + `keeplive_vbrc_vl256` (or COMPILE_CLIFF) + **stage×VL-util** (**PRC-SCH-003**). |
+Kept schedules only. Discarded tries are in the theoretical files' exploration sections.
 
-Every measured claim below cites `A#`.
+### SIMT: Warp reduce, software-pipelined (WR3, kept)
 
----
+- Warp 32; lanes 0..15 own one element of the group (coalesced half); lanes 16..31 feed 0. At 1024, groups round-robin across 32 warps.
+- `T.warp_reduce_max` lowers to `SIMT_REDUX`. No `abs_ub`, no `scale_ub`, no barriers.
+- Software-pipelined: the next group's UB load is issued before the current group's REDUX/FDIV/FMUL/STS, so the ~40-tick UB load latency hides under compute. This lifted VF 2810 → 2577 (−8.3%); the non-pipelined spelling stays in `sv8_case3_bcast.py` as `warp_reduce` (arm `warp_reduce3` is the kept one).
+- Tile always fits: `R*CG = 512` groups against 32 warps × 16 groups per warp.
 
-## 2. Test-case design
-
-| Field | Value |
-|-------|-------|
-| Shape | R64×C128 · **G=32** · E=**8192** · TILE8192 |
-| Era | `era=case3-quant-bcast` (Case-3 recip ≠ absmax-only) |
-| Dtype | f32 |
-| Host / model | pto-b10 · Ascend950PR_9599 camodel · verify-layer label SoftLib **3510**; primary arch tag **3101** (npu_skills) |
-| Pass | functional `np.allclose` vs `Out = X * (1/max(absmax,eps))` · maxabs ~1e-7 class |
-| Primary KPI | el/cyc = E / VF_cyc (name VF row: SoftLib `VF_SIMT` · SIMD `VF`) |
-| IPC | Running W=20 `(t−W,t]`; body proxy `body_calls/VF_cyc`; segment proxy `calls/sum_cycles` (pipe-overlapped; cyc% need not sum 100%) |
-
-**Conclusion arms (3 + pack measured, uncrowned):**
-
-1. **SIMD PTO-DSL** — paint VL-resident KEEP-X **4.1711** (prior SIMD_best cell); **pack_ub_vl256 8.4541** / **keeplive 7.6920** measured (A3/A4) — **no crown**
-2. **SIMT Ascend default** — stock simt-asc (~0.14 class)
-3. **SIMT SoftLib hand-craft** — dual_drain T512 KEEP-X `axis=1xG` **6.7702** leave alone (A2)
-
-Dropped from headline: G16 SoftLib/size-1 pair (superseded), spill_dist (t756 optional unfinished), FA/membar trail tags.
-
----
-
-## 3. Layout and schedule (SIMT and SIMD)
-
-| Arm | Layout | Reduce | Scale → mul | Sync walls |
-|-----|--------|--------|-------------|------------|
-| SoftLib SIMT dual_drain | T512 · loadall+absall · **KEEP-X RF** · `axis=1xG` | warp REDUX / SEL / FSETP | sparse **FDIV_I** → **FMUL** | **3×** `asm volatile("" ::: "memory")` compiler clobber (LD · ABS · REDUX/recip→mul) — **not** HW SMEM_BAR (**PRC-SCH-001**) |
-| SIMD VL-res (paint) | VL=64 · KEEP X in VL · **VLDS=0** | `VCMAX(group=1)×NG` + VMAX/VAND | size-1 **VDIV** + VSEL/VDUP paint + **VMUL** | no asm clobber; `S_sync=0%` |
-| **SIMD pack_ub_vl256** | VL=256 · `vcmax(group=NG)` → compact NG · **pack UB** | `VCGMAX×32` + VAND/VMAX | **VDIV×4** + expand (`VSELR` residual) + **VMUL** | `SMEM_BAR×2` in dump; **PRC-SCH-003** |
-| **SIMD keeplive_vbrc_vl256** | VL=256 · keeplive scale ladder | `VCGMAX×32` | **VDIV×32** + VINTLV/VSELR + **VMUL** | **PRC-SCH-003** |
-| SIMD UB-reload (falsified) | size-1 reduce + scratch expand + X reload | — | reload mul | **VLDS=8192** · **SMEM_BAR=256** (**PRC-MEM-001** / **PRC-MEM-002**) |
-| SIMT Asc stock | stock Ascend SimtVF | stock stream | — | not SoftLib best |
-
-SoftLib SoT motif: **`axis=1xG` only** (Harness §21) · tag `wc_c3e2e_back_loadall_absall_dual_drain_g32_t512_e8192`.
-
----
-
-## 4. SIMD PTO-DSL performance (A3)
-
-### 4.1 Measured table (`era=case3-quant-bcast` · G32 · E=8192)
-
-| arm | el/cyc | VF | note |
-|-----|-------:|---:|------|
-| **SIMD pack_ub_vl256** (t548u) | **8.4541** | **969** | measured · beats SoftLib raw · **no crown** · **PRC-SCH-003** |
-| **SIMD keeplive_vbrc_vl256** (t548u) | **7.6920** | **1065** | measured · beats SoftLib raw · **no crown** |
-| SIMD pack_ub_vl64 | NA | NA | **COMPILE_CLIFF** (VMI-RESIDUAL-OP) |
-| SIMD VL-resident KEEP-X (paint) | **4.1711** | **1964** | prior SIMD_best cell (paint SoT) |
-| SIMD recip+VMUL (t779) | **4.1711** | **1964** | ≡ VL-res paint (not a new schedule) |
-| SIMD VL VDIV(x,absmax) contrast (t779) | **4.9799** | **1645** | +19.4% vs recip paint |
-| SIMD UB-reload (t756) | **0.066739** | **122747** | falsified — VLDS=8192 |
-
-Sources: `/workspace/sv8_simd_pack_scale_t548u/RESULT.md` · tip harvest · `RESULT_simd_recip_vmul_g32.md` · `/workspace/sv8_ubreload_g32_t756u/RESULT_t756u.md`.
-
-**Paint SIMD_best cell = 4.1711 (VL-resident).** Pack/keeplive raw-max = **8.4541** — **CONTINUE / no SoT crown** without Lok yes. SoftLib **6.7702** leave alone.  
-**PRC-MEM-001:** KEEP-X / VL-resident beats UB-reload on this shape.  
-**PRC-SCH-002:** scale forms A (recip+VMUL) ≡ VL-res paint; B (VL VDIV) faster inside paint-SIMD.  
-**PRC-SCH-003:** pack/keeplive kill VSEL paint (TSV-VSEL=0; VDIV 4/32 ≪ 256) → el/cyc **8.45 / 7.69** vs paint **4.17**.
-
-### 4.0 SEMANTICS_GATE (pack arms · t548u)
-
-```
-SEMANTICS_GATE: PASS arms pack_ub_vl256 + keeplive_vbrc_vl256 (gold maxabs=1.192e-07); pack_ub_vl64 COMPILE_CLIFF (VMI-RESIDUAL-OP)
+```text
+v = fp32(X[p0])                  # preload group 0 (lane < 16)
+for k in 0 .. groups_per_warp-1:
+  g = warp_id + k * n_warps
+  if k+1 < groups_per_warp and lane < 16:
+    v_nxt = fp32(X[p_next])      # load k+1 issued before group k's tail
+  m = warp_reduce_max(abs(v))
+  if lane < 16:
+    Out[p] = fp16(v / max(m, 1e-6))
+  v = v_nxt
 ```
 
-### 4.0b Stage×VL-util (SIMD Case-3 · FORCED t565u · harness §2b)
+### SIMD: Base (kept)
 
-| stage | paint VL-res | pack_ub_vl256 | keeplive_vbrc_vl256 |
-|-------|--------------|---------------|---------------------|
-| `S_reduce` working size | VL | VL → compact **NG** | VL → compact **NG** |
-| `S_scale` recip | size=**1** (VDIV×256) | size=**NG** (VDIV×**4**) | size≈**NG** (VDIV×**32**) |
-| `S_scale` expand | VSEL/VDUP paint (VL) | `VSELR` residual×128 | `VSELR`×32 + VINTLV |
-| `S_eltwise` | VL | VL | VL |
+- Pack outside the VF: `xt[t, n]` float32, one lane owns one group (`t = 0..15`, `n = i*CG + g`).
+- VF at lanes 64: `reduce_absmax` over `t` → `inv = 1 / max(scale, 1e-6)` (one `RV_VDIV` per 64-group strip) → `yt = xt * inv`. Unpack to `Out`.
+- One VL strip is 64 consecutive groups; 8 strips cover `n = 0..511`.
 
-### 4.0c Body / mid IPC (pack arms · PR9)
+## 3. SIMD performance
 
-| arm | VF | body_calls | body IPC | PR9 mid-med | PR9 plot |
-|-----|---:|-----------:|---------:|------------:|----------|
-| pack_ub_vl256 | 969 | 1089 | **1.1238** | **1.1** | [`plots/simd_pack_ub_vl256_running_ipc_pr9.png`](plots/simd_pack_ub_vl256_running_ipc_pr9.png) |
-| keeplive_vbrc_vl256 | 1065 | 983 | **0.9230** | **0.9** | [`plots/simd_keeplive_vbrc_vl256_running_ipc_pr9.png`](plots/simd_keeplive_vbrc_vl256_running_ipc_pr9.png) |
+**Table 2. SIMD grid, lanes 64.** No thread sweep; the caption sweep is the one focus shape.
 
-`plot_style=opcode_lanes_ipc` · pack lanes include VCGMAX/VDIV/VSELR/VDINTLV/VSLDB (**PRC-IPC-001**). Note: pack mid-IPC (~1.1) < SoftLib (~3.4) but el/cyc higher via **ops/N collapse** on scale (ISA §9.4).
+| Shape | Lanes | VF | el/cyc | Run |
+| --- | --- | ---: | ---: | --- |
+| R=64, C=128, G=16 | 64 | 917 | 8.93 | `runs/simd-live-r64c128g16-t64/logs/` |
 
-### 4.2 SEMANTICS_GATE (SIMD VL-res)
+Operation breakdown on Base. Issued amount = Count × issue width (load/store 256 B, arith 64 el; the 8-issue floor/divide opcodes move 512 el over the 8 strips). Busy is the union of `[issue, completion]` merged across strips, both ticks included, from `logs/instr.bin`.
 
-```
-SEMANTICS_GATE: PASS — G32 gold matches A1; VF body uses VCMAX/VMAX/VAND (inner reduce_axis); era=case3-quant-bcast; el/cyc from VF=1964
-```
+**Table 3. SIMD Base breakdown, lanes 64.**
 
-### 4.3 Body / mid IPC (SIMD_best)
+| Instruction | Count | Busy | Issued amount | Rate | Expected |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `RV_VLD` | 264 | 435 | 67584 B | 155.4 B/cyc | 256 B/cyc |
+| `RV_VABS_FP` | 128 | 218 | 8192 el | 37.6 el/cyc | 64 el/cyc |
+| `RV_VMAX` | 128 | 230 | 8192 el | 35.6 el/cyc | 64 el/cyc |
+| `RV_VCMP_GT` | 8 | 56 | 512 el | 9.1 el/cyc | 64 el/cyc |
+| `RV_VSEL` | 8 | 56 | 512 el | 9.1 el/cyc | 64 el/cyc |
+| `RV_VDIV` | 8 | 138 | 512 el | 3.7 el/cyc | 32 el/cyc |
+| `RV_VMUL` | 128 | 124 | 8192 el | 66.1 el/cyc | 64 el/cyc |
+| `RV_VST` | 136 | 282 | 34816 B | 123.5 B/cyc | 256 B/cyc |
 
-| metric | value |
-|--------|------:|
-| body_calls | 2581 |
-| body IPC≈ | 1.3142 |
-| official mid IPC W=20 | **1.45** |
-| PR9 mid-med (15–85%) | **1.35** |
+- `RV_VMUL` sits on its one-per-cycle line. Load, abs, max, and store run near half their lines.
+- The 8 compares, selects, and divides are latency bands, not a full pipe (`simd-uarch/SV8-theoretical-simd.md`, Table 3).
 
-PR9: [`plots/simd_vlres_g32_running_ipc_pr9.png`](plots/simd_vlres_g32_running_ipc_pr9.png) · `plot_style=opcode_lanes_ipc` · lanes VLDI/VAND/VMAX/VCMAX/VDIV/VDUP/VSEL/VMUL/VSTI (**PRC-IPC-001**).
+## 4. SIMT performance
 
----
+### Kept schedule
 
-## 5. SIMT (Ascend default) lowering performance
+**Table 4. Warp reduce thread sweep, focus shape.** Text VF from the launch log; bin VF from `logs/instr.bin`. Rows t128–t512 are the non-pipelined `warp_reduce` arm; the kept t1024 row is WR3 (`warp_reduce3`), whose non-pipelined bin VF was 2810.
 
-| arm | el/cyc | VF | note |
-|-----|-------:|---:|------|
-| SoftLib SIMT-ASC stock | **~0.14 class** | — | stock Ascend SimtVF; **not** SoftLib best (A2) |
-| (G16 footnote only) simt-asc | 0.2864 | 28603 | superseded SoftLib headline target — do **not** use as G32 SoftLib≻SIMD pair |
+| threads | VF (text) | VF (bin) | Run |
+| --- | ---: | ---: | --- |
+| 128 | 11341 | — | `runs/simt-warp_reduce-r64c128g16-t128/logs/` |
+| 256 | 6288 | — | `runs/simt-warp_reduce-r64c128g16-t256/logs/` |
+| 512 | 3850 | 3819 | `runs/simt-warp_reduce-r64c128g16-t512/logs/` |
+| **1024 (WR3)** | **2577** | **2577** | `runs/simt-warp_reduce3-r64c128g16-t1024/logs/` |
 
-Stock path is LD/ST-bound / low density vs dual_drain hand-craft; kept as conclusion arm 2 only.
+- Kept at thread **1024** (32 warps × 16 groups). WR3 bin VF 2577 → 3.18 el/cyc; the pipelining alone took bin VF 2810 → 2577 at the same thread count.
+- 1.41× the SIMT serial sum 1830 (`simt-uarch/SV8-theoretical-simt.md`, Table 2).
 
----
+### Operation breakdown
 
-## 6. SIMT hand-craft (SoftLib) analysis (A2)
+Issued amount = Count × issue width (half LDS/STS 64 B per warp issue, 16 lanes predicated; arith and converts 32 el; `REDUX` 32 el). Busy is the union of `[issue, completion]` merged across warps, both ticks included, from `logs/instr.bin` at thread 1024.
 
-| arm | schedule | VF row | VF_cyc | el/cyc | body IPC≈ | mid IPC W=20 | PR9 mid-med |
-|-----|----------|--------|-------:|-------:|----------:|-------------:|------------:|
-| **SoftLib SIMT dual_drain T512 KEEP-X** | loadall+absall · `axis=1xG` | `VF_SIMT` | **1210** | **6.7702** | 2.6182 | **3.30** | **3.40** |
+**Table 5. Warp reduce WR3 breakdown, thread 1024.**
 
-**Ratio SoftLib÷paint-SIMD el/cyc = 1.623×** (VF gap ≈ 754 cyc). Raw pack÷SoftLib = **8.4541/6.7702 ≈ 1.249×** (pack ahead) — **uncrowned**.
+| Instruction | Count | Busy | Issued amount | Rate | Expected |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `SIMT_LDS` | 512 | 2157 | 32768 B | 15.19 B/cyc | 96.99 B/cyc |
+| `SIMT_F2F` | 1024 | 2236 | 32768 el | 14.65 el/cyc | 37.93 el/cyc |
+| `SIMT_FMNMX_I` | 512 | 1830 | 16384 el | 8.95 el/cyc | 19.07 el/cyc |
+| `SIMT_FDIV_I` | 512 | 2234 | 16384 el | 7.33 el/cyc | 27.63 el/cyc |
+| `SIMT_FMUL` | 512 | 1981 | 16384 el | 8.27 el/cyc | 41.37 el/cyc |
+| `SIMT_STS` | 512 | 2228 | 32768 B | 14.71 B/cyc | 99.45 B/cyc |
+| `SIMT_REDUX` | 512 | 2204 | 16384 el | 7.43 el/cyc | — |
 
-### SEMANTICS_GATE (SoftLib SIMT)
+- Same counts as the non-pipelined spelling except `SIMT_F2F`: the pipelined preload holds each value in fp32 once, so the convert count drops 1536 → 1024 (the preload's `f2f` result is reused for abs, product, and store).
+- `SIMT_LDS` busy tightened 2394 → 2157 and every band tracks the shorter VF 2577.
+- `SIMT_REDUX` busy is 2204 — still the widest single opcode band, and the one opcode with no measured line.
 
-```
-SEMANTICS_GATE: PASS — axis=1xG (not Nx1/wr merge); G32 gold; era=case3-quant-bcast; dual_drain motif; el/cyc from VF_SIMT=1210
-```
+Roof on the kept schedule, best-line variant: each row uses the fastest measured line for that opcode's dtype across the uarch sweeps (`simt-uarch/simt-uarch.md`). Work is the unique data movement: 16384 B in, 16384 B out, 16384 el converted, 8192 el absmax, 512 el reciprocals, 8192 products.
 
-### Driver (re-verified on dumps / harvest)
+**Table 6. Roof, Warp reduce WR3 @1024.**
 
-1. **Issue density** — SoftLib PR9 mid-med **~3.4** vs SIMD **~1.35** (**PRC-IPC-001**).
-2. **Cheap S_scale** — SoftLib `FDIV_I:256` vs SIMD VSEL/VDIV/VDUP tax (**PRC-SCH-002**); Δcyc(SIMD−Soft) on S_scale = **+8746**.
-3. **RF-resident KEEP-X** — SoftLib few FDIV; SIMD already VLDS=0 so win is **not** “avoid second VLDS” alone (**PRC-MEM-001**).
-4. **Compiler clobber ≠ HW bar** — SoftLib 3× `asm ::: memory`; both arms `S_sync=0%` (**PRC-SCH-001**). Cite `asm_clobber_check/REPORT_ASM_MEMORY_CLOBBER.md`.
+| Pipe | Work | Line | Term |
+| --- | ---: | ---: | ---: |
+| Load (`SIMT_LDS`) | 16384 B | 96.99 B/cyc | 169 |
+| Store (`SIMT_STS`) | 16384 B | 99.45 B/cyc | 165 |
+| Convert (`SIMT_F2F`) | 16384 el | 37.93 el/cyc | 432 |
+| Absmax (`SIMT_FMNMX_I`) | 8192 el | 19.07 el/cyc | 430 |
+| Reciprocal (`SIMT_FDIV_I`) | 512 el | 27.63 el/cyc | 19 |
+| Products (`SIMT_FMUL`) | 8192 el | 41.37 el/cyc | 198 |
+| **Roof (max)** | | | **432** |
 
-PR9: [`plots/softlib_simt_c3e2e_dual_drain_g32_running_ipc_pr9.png`](plots/softlib_simt_c3e2e_dual_drain_g32_running_ipc_pr9.png) · lanes LDS→REDUX/SEL/FSETP→FDIV→FMUL→STS.
+- Roof 432 cycles (convert pipe). Measured WR3 VF 2577 is 6.0× the roof (was 6.5×).
+- `SIMT_REDUX` has no line; its busy band 2204 is 86% of VF and is the largest part the roof does not model. Measuring a `SIMT_REDUX` line would sharpen this roof.
+- The rest of the gap is setup, address math, and drain, which the roof does not model (`tilelang/techniques/roof-model.md`).
 
-## 6.1 Tile sensitivity — SoftLib fused+noeps vs SIMD keep/pack (Lok t573u–t582u / t584u)
+## 5. Running IPC
 
-**Era:** `case3-quant-bcast-noeps1` · SoftLib = **fused Abs** on `SIMT_REDUX` (`asc_reduce_max(__fabsf)`) + bare `1/wm` (no eps clamp) · SIMD = `pack_ub_vl256` / `keeplive_vbrc_vl256` also no-eps · G=32 · VL=256 · SoftLib T=512 dual_drain `axis=1xG`.  
-**Not** a SoftLib DONE crown — appendix turning-point only. Digs: `sv8_no_eps1_t576u` · `sv8_fused_noeps_show_t579u` · `sv8_e4k_simt_win_ipc_t582u`. Cite **PRC-IPC-001** · **PRC-SCH-003** · **PRC-MEM-002**.
+Issue rate = issues inside the VF window ÷ VF. The figure is the same count per bin of 20 (`visualization/instr-ipc.md`).
 
-### Tile matrix (el/cyc · higher better)
+**Table 7. Issue rates on the kept schedules.**
 
-| E | SoftLib fused+noeps | SIMD keeplive | SIMD pack_ub | Winner |
-|---:|--------------------:|--------------:|-------------:|--------|
-| 1024 | 1.333 (VF 768) | **5.224** (VF 196) | 3.631 (VF 282) | **SIMD keeplive** |
-| 2048 | 5.020 (VF 408) | **6.440** (VF 318) | 5.347 (VF 383) | **SIMD keeplive** |
-| **4096** | **7.543** (VF 543) | 7.420 (VF 552) | 7.038 (VF 582) | **SoftLib fused+noeps** |
-| 8192 | 8.167 (VF 1003) | 8.031 (VF 1020) | **8.472** (VF 967) | **SIMD pack** |
+| Mode | Schedule | Issues | Window | Issue rate |
+| --- | --- | ---: | --- | ---: |
+| SIMT | Warp reduce WR3 @1024 | 7264 | VF 2577 | 2.82 |
+| SIMD | Base @64 lanes | 905 | RVEC body 499 | 1.81 |
+| SIMD | Base @64 lanes | 905 | VF marker 1013 | 0.89 |
 
-Source: t579u SHOW · `pad_N_SCALE_lt_VL` on pack for E&lt;8192 (N_SCALE=E/32); at E=8192 N_SCALE==VL=256.
+- The SIMD figure uses `--origin first`: tick 0 is the first `RVEC*` issue, so the table's 499-tick body window matches the figure. The ~485-tick front stall after `VF` sits outside that chart (`simd-uarch/SV8-theoretical-simd.md`, Figure 1 bullets).
+- The kept SIMD VF is 917 (text dumps, `Analysis.baseline.md`). The 2026-12-07 re-record reads a 1013-tick `VF` marker with the same busy unions (Table 3 matches the theory note); the window is named where it is used.
+- SIMD RVECEX IPC only; Warp IPC is refused outside SIMT `RVEC*`.
 
-### E=4096 PR9 mid-IPC (FORCED · `opcode_lanes_ipc`)
+**Figure 1. Warp reduce WR3 (pipelined), RVECEX IPC, thread 1024.**
 
-| arm | mid-med IPC | peak | PR9 plot |
-|-----|------------:|-----:|----------|
-| SoftLib fused+noeps | **2.65** | 3.2 | [`plots/softlib_fused_noeps_e4096_running_ipc_pr9.png`](plots/softlib_fused_noeps_e4096_running_ipc_pr9.png) |
-| SIMD keeplive | **0.95** | 1.2 | [`plots/simd_keeplive_vbrc_vl256_e4096_running_ipc_pr9.png`](plots/simd_keeplive_vbrc_vl256_e4096_running_ipc_pr9.png) |
-| SIMD pack_ub | **1.05** | 2.05 | [`plots/simd_pack_ub_vl256_e4096_running_ipc_pr9.png`](plots/simd_pack_ub_vl256_e4096_running_ipc_pr9.png) |
+![SIMT Warp reduce WR3 Instr](plots/simt-warp_reduce3-t1024-instr.png)
 
-![SoftLib fused+noeps E4096 PR9](plots/softlib_fused_noeps_e4096_running_ipc_pr9.png)
+**Figure 2. Warp reduce WR3 (pipelined), Warp IPC, thread 1024.**
 
-![SIMD keeplive E4096 PR9](plots/simd_keeplive_vbrc_vl256_e4096_running_ipc_pr9.png)
+![SIMT Warp reduce WR3 warps](plots/simt-warp_reduce3-t1024-warp.png)
 
-![SIMD pack E4096 PR9](plots/simd_pack_ub_vl256_e4096_running_ipc_pr9.png)
+**Figure 3. SIMD Base, RVECEX IPC, lanes 64.**
 
-### Cause at E=4k (confirm / refute)
+![SIMD Base](plots/simd-base-instr.png)
 
-1. **Cause = dual_drain IPC density**, not “1/32 SIMT vs 1/64 SIMD wastage.” SoftLib mid-med **2.65** ≈2.5× SIMD (~0.95–1.05) with LDS∥REDUX∥FDIV∥STS∥FMUL overlap. SoftLib fills 16×32 warps cleanly (rounds=8); pack pad at 4k is **N_SCALE/VL=128/256=50%**, not 1/64.
-2. **Pack SMEM_BAR valley noted** — pack PR9 shows SMEM_BAR + IPC dip ~0.2 mid-window (compact store→reload) + 50% pad. That hurts pack vs SoftLib.
-3. **SoftLib also beats keeplive** (7.54 > 7.42) with **no SMEM_BAR** on keep — so SoftLib’s 4k win is **not** “only because SIMD-best must pack-in-UB and pay membar.”
-4. At E=8k pack wins el/cyc despite still-low mid-IPC (~1.1) via **ops/N collapse** (VDIV×4, N_SCALE==VL) — **PRC-SCH-003**. SoftLib fused+noeps **not DONE**; E=8192 with-eps dual_drain **6.7702** remains SoftLib SoT cell in §6 (different eps/era than this noeps tile matrix).
+## 6. Hand-written / PTO-DSL
 
-**Status:** CONTINUE · **no SoftLib DONE crown** · **no merge** without Lok yes.
+- Hand-written CCE: skipped (ask-first answer).
+- PTO-DSL: `sv8d_case3_bcast.py` was accepted in ask-first and has no run in this study yet.
 
----
+## 7. Head-to-head
 
-## 7. Running IPC + PR9 overlay figures (FORCED · both arms · A2)
+Shape grid in two dimensions. Rows 2–3 scale the tile (R and C, G fixed); rows 4–5 widen the group (G, tile fixed). SIMT VF from the veccore0 dumps at thread 1024 (same pairing as `instr.bin`); SIMD VF from the 2026-12-08 records' `VF` marker, one convention within each batch. The warp_reduce-family rows (G=16/32) all use the kept WR3 pipelined arm; the G=64/128 rows are the `warp_g64` probe (no pipelined variant), thread 2048. 128×128 and 64×256 (N=16384) measured identical on both backends.
 
-| arm | PR9 `*_running_ipc_pr9.png` | `plot_style` | `meta.lane_opcodes` (non-empty) | staged |
-|-----|----------------------------|--------------|----------------------------------|--------|
-| SoftLib dual_drain | [`plots/softlib_simt_c3e2e_dual_drain_g32_running_ipc_pr9.png`](plots/softlib_simt_c3e2e_dual_drain_g32_running_ipc_pr9.png) | **opcode_lanes_ipc** | S2R,LDS,FADD,SEL,FSETP_I,REDUX,FDIV_I,STS,END,MOVI,FMUL | [`…_pr9_staged.png`](plots/softlib_simt_c3e2e_dual_drain_g32_running_ipc_pr9_staged.png) |
-| SIMD VL-res (paint) | [`plots/simd_vlres_g32_running_ipc_pr9.png`](plots/simd_vlres_g32_running_ipc_pr9.png) | **opcode_lanes_ipc** | VLDI,VMUL,VAND,VMAX,VCMAX,VDIV,VDUP,VSTI,VCI,VCMP_GE,VCMP_LT,VSEL | [`…_pr9_staged.png`](plots/simd_vlres_g32_running_ipc_pr9_staged.png) |
-| **SIMD pack_ub_vl256** | [`plots/simd_pack_ub_vl256_running_ipc_pr9.png`](plots/simd_pack_ub_vl256_running_ipc_pr9.png) | **opcode_lanes_ipc** | VLDI,VMUL,VAND,VMAX,VCGMAX,VDIV,VSTI,VDINTLV,VCI,VSHRI,VADDS,SMEM_BAR,VSLDB,VSELR | — (t566u) |
-| **SIMD keeplive_vbrc_vl256** | [`plots/simd_keeplive_vbrc_vl256_running_ipc_pr9.png`](plots/simd_keeplive_vbrc_vl256_running_ipc_pr9.png) | **opcode_lanes_ipc** | VLDI,VMUL,VAND,VMAX,VCGMAX,VDIV,VSTI,VCI,VSHRI,VDINTLV,VSELR,VINTLV | — (t566u) |
-| SoftLib fused+noeps E4096 | [`plots/softlib_fused_noeps_e4096_running_ipc_pr9.png`](plots/softlib_fused_noeps_e4096_running_ipc_pr9.png) | **opcode_lanes_ipc** | S2R,LDS,FADD,REDUX,FDIV_I,STS,END,FMUL | — (t582u/t584u) mid-med **2.65** |
-| SIMD keeplive E4096 | [`plots/simd_keeplive_vbrc_vl256_e4096_running_ipc_pr9.png`](plots/simd_keeplive_vbrc_vl256_e4096_running_ipc_pr9.png) | **opcode_lanes_ipc** | VLDI,VMUL,VAND,VMAX,VCGMAX,VDIV,VSTI,VCI,VSHRI,VDINTLV,VSELR,VINTLV | — (t582u/t584u) mid-med **0.95** |
-| SIMD pack_ub E4096 | [`plots/simd_pack_ub_vl256_e4096_running_ipc_pr9.png`](plots/simd_pack_ub_vl256_e4096_running_ipc_pr9.png) | **opcode_lanes_ipc** | VLDI,VMUL,VAND,VMAX,VCGMAX,VDIV,VSTI,SMEM_BAR,VDINTLV,VCI,VSHRI,VADDS,VSLDB,VSELR | — (t582u/t584u) mid-med **1.05** · SMEM_BAR valley |
+**Table 8. SIMT vs SIMD across shapes.**
 
-**PRC-IPC-001:** SoftLib + paint + pack + keeplive PR9 PRESENT (+ **E4096 fused+noeps / keep / pack** t584u) — reject any IPC-only `*_running_ipc.png` without `_pr9`. Dump source pack/keeplive: peanut `OPPROF_*/dump/core0.veccore0.instr_log.dump` (OUT-root 0-byte copies are stale).
+| Shape (R×C, G) | Tile | SIMT VF | SIMD VF | SIMT/SIMD |
+| --- | ---: | ---: | ---: | ---: |
+| 64×128, G=16 | 8192 | **2577** | 917 | **2.81** |
+| 128×128, G=16 | 16384 | **4827** | 1397 | **3.46** |
+| 64×256, G=16 | 16384 | **4827** | 1397 | **3.46** |
+| 64×128, G=32 | 8192 | **1227** | **847** | **1.45** |
+| 64×128, G=64 | 8192 | 1669 (t2048) | 884 | 1.89 |
+| 64×128, G=128 | 8192 | 1676 (t2048) | **871** | 1.92 |
 
-Remake (if needed):
-```bash
-PYTHONPATH=/workspace/tilelangGym-pr8-tip \
-  python /workspace/REGRESSION_salvage_2026-09-17/scripts/make_pr9_running_ipc_overlay.py \
-    --dump /workspace/sv8_g32_sb8_t772u/dumps/softlib_dual_drain_g32.instr_log.dump \
-    --out-png /workspace/sv8_g32_sb8_t772u/plots/softlib_simt_c3e2e_dual_drain_g32_running_ipc_pr9.png \
-    --title "sv8 / SoftLib SIMT Case-3 e2e dual_drain G32 T512 (axis=1xG) — running IPC (W=20)" --E 8192
-# same for dumps/vlres_g32.instr_log.dump → simd_vlres_g32_running_ipc_pr9.png
-# pack / keeplive (t566u):
-PYTHONPATH=/workspace/tilelangGym-pr8-tip \
-  python /workspace/REGRESSION_salvage_2026-09-17/scripts/make_pr9_running_ipc_overlay.py \
-    --dump /workspace/sv8_simd_pack_scale_t548u/dumps/pack_ub_vl256.instr_log.dump \
-    --out-png benches/sv8/plots/simd_pack_ub_vl256_running_ipc_pr9.png \
-    --title "sv8 Case-3 / SIMD pack_ub_vl256 — running IPC (W=20)" --E 8192
-# keeplive_vbrc_vl256.instr_log.dump → simd_keeplive_vbrc_vl256_running_ipc_pr9.png
-```
+Runs: `runs/simt-warp_reduce-r128c128g16-t1024/`, `runs/simt-warp_reduce-r64c256g16-t1024/`, `runs/simt-warp_reduce-r64c128g32-t1024/`, `runs/simt-warp_g64-r64c128g{64,128}-t{512,1024,2048}/`, `runs/simd-live-r{128c128,64c256}g16-t64/`, `runs/simd-live-r64c128g{32,64,128}-t64/`.
 
-Rooftop % vs named resource: **N/A** this turn (VF el/cyc primary; no named A5 roof lock applied to Case-3 e2e beyond measured VF).
+- Scale dimension (rows 2–3, 2× tile): SIMT el/cyc 3.18 → 3.39 (+7%, the pipelining hides more load latency on the larger tile); SIMD 8.93 → 11.72 (+31%, the fixed prologue amortizes). The gap widens from 2.81× to 3.46× because SIMD still gains more from scale.
+- Group dimension (rows 4–6, tile fixed): G=32 more than doubles SIMT throughput — 3.18 → 6.68 el/cyc — because all 32 lanes go live (G=16 predicates half the warp). G=64 keeps 4.91 el/cyc with one fp16x2 per lane; G=128 holds 4.89 with two pairs and an in-thread max (probe arm, non-pipelined spelling).
+- The gap narrows sharply along the group dimension: 2.81× (G=16) → 1.45× (G=32) → 1.89–1.92× (G=64/128). The half-warp predication was most of the SIMT tax; `REDUX` bands and the 32-lane issue width remain.
+- SIMD VF is U-shaped in G (917 → 847 → 884 → 871). Per-strip overhead (floor + divide + loop control: 3 issues per 64-group strip) shrinks as strips get fewer, which lowers the body 499 → 429 at G=32; at G=64/128 the serial `VMAX` chain along `t` (latency 7 per step, one strip) loses ILP and the body grows again. A constant ~411-tick front stall sits in every VF and damps the total (`simd-uarch/SV8-theoretical-simd.md`, Figure 1 bullets). G=32 is the SIMD sweet spot here.
 
----
+Thread sweep on the new shapes, 512 / 1024 / 2048 (`Table 4` method, one axis per sweep; `warp_reduce3` / WR3 on the G=16/32 shapes, `warp_g64` probe on G=64/128):
 
-## 8. Per-segment instr mix + IPC + stage mid-IPC (SIMD and SoftLib · A2)
+**Table 10. New-shape SIMT thread sweep.**
 
-### 8.1 Per-segment (CSV call aggregates · both arms)
+| Shape | t512 | t1024 | t2048 | Best |
+| --- | ---: | ---: | ---: | --- |
+| 128×128, G=16 | 6591 | **4827** | 5299 | 1024 |
+| 64×256, G=16 | 6591 | **4827** | 5299 | 1024 |
+| 64×128, G=32 | 1618 | **1227** | 1285 | 1024 |
+| 64×128, G=64 | 1839 | 1678 | **1669** | 2048 |
+| 64×128, G=128 | 1713 | 1683 | **1676** | 2048 |
 
-| segment | SIMD opcodes (top) | SIMD IPC | SIMD cyc% | SoftLib opcodes (top) | SoftLib IPC | SoftLib cyc% | winner | note |
-|---------|--------------------|---------:|----------:|----------------------|------------:|-------------:|--------|------|
-| `S_load` | MOV_ALIGNv2(MTE2)x1, RV_VLDI:128 | 0.0487 | 134.9% | SIMT_LDS:256, MOV_ALIGNv2(MTE2)x1 | 0.0232 | 914.1% | **SIMD** | Δcyc(SIMD−Soft)=-8412 |
-| `S_reduce` | RV_VCMAX:256, RV_VMAX:256, RV_VAND:128, … | 0.1004 | 327.7% | SIMT_REDUX:256, IADD/FSETP/SEL/FADD | 0.1159 | 1459.8% | **SIMD** | Δcyc=-11227 |
-| `S_scale` | RV_VSEL:1024, RV_VDIV:256, RV_VDUP:256 | 0.1155 | 679.9% | SIMT_FDIV_I:256 | 0.0556 | 380.8% | **SoftLib** | Δcyc=**+8746** · **PRC-SCH-002** |
-| `S_eltwise` | RV_VMUL:128 | 0.1250 | 52.1% | SIMT_FMUL:256 | 0.1111 | 190.4% | **SIMD** | Δcyc=-1280 |
-| `S_store` | MOV_ALIGNv2(MTE3)x1, RV_VSTI:128 | 0.0510 | 128.9% | SIMT_STS:256, MTE3x1 | 0.0388 | 547.4% | **SIMD** | Δcyc=-4092 |
-| `S_sync` | (none) | N/A | 0.0% | (none) | N/A | 0.0% | **N/A** | HW bar 0; SoftLib still has compiler clobber **PRC-SCH-001** |
+- 1024 stays best on every WR3-swept shape (G=16/32); at G=64/128 the `warp_g64` probe still prefers 2048, by 9 and 7 cycles (0.5%, 0.4%).
+- 2048 over-subscribes the G=16 shapes: 64 warps × 16 groups each vs 32 × 32 at 1024. The G≥64 shapes have only 64–128 groups, so extra warps still overlap `REDUX` latency.
+- WR3 improves every swept cell over the non-pipelined arm: 128×128/64×256 G=16 best 5173 → 4827 (−6.7%), 64×128 G=32 best 1371 → 1227 (−10.5%).
 
-**Winner metric:** SoftLib if SIMD `sum_cyc` ≫ SoftLib on that segment (SoftLib cheaper cycle tax); reverse → SIMD. SoftLib mid IPC≈3.3 ⇒ high pipe-overlap — SoftLib `sum_cyc` can exceed VF while finishing wall VF sooner. Overall race = **VF / el/cyc**.
+### 7.1 SIMT/SIMD ratio across G, grouped by tile size
 
-**Gap driver #1:** `S_scale` (SoftLib wins on cycle tax) + SoftLib denser issue across overlapped stages (PR9).
+Two tiles per line (128×128 and 64×256 share `N = R*C = 16384` and measured identical, so one line covers both; 64×128 is `N = 8192`). SIMT cells use the kept WR3 pipelined arm (`runs/simt-warp_reduce3-r{128c128,64c256}g16-t{512,1024,2048}/`, `runs/simt-warp_reduce3-r{64c128,128c128}g32-t1024/`); SIMD cells are `runs/simd-live-r{64c128,128c128}g{16,32,64,128}-t64/` — all PASS max abs 0. VF values are extracted from each kept run's `core0.veccore0` dumps into `ratio-grid.json` (`ratio = SIMT VF / SIMD VF`; above 1 favors SIMD, below 1 favors SIMT).
 
-JSON: [`sb8_g32_segment_harvest.json`](sb8_g32_segment_harvest.json).
+**Table 8b. Ratio grid, VF cycles.**
 
-### 8.2 Stage mid-IPC (defining-opcode windows · W=20 mid 15–85%)
+| N | G | SIMT VF | SIMD VF | ratio |
+| --- | ---: | ---: | ---: | ---: |
+| 8192 (64×128) | 16 | 2577 | 917 | 2.81 |
+| 8192 | 32 | 1227 | 847 | 1.45 |
+| 8192 | 64 | 1669 | 884 | 1.89 |
+| 8192 | 128 | 1676 | 871 | 1.92 |
+| 16384 (128×128 ≡ 64×256) | 16 | 4827 | 1397 | 3.46 |
+| 16384 | 32 | 2116 | 1230 | 1.72 |
+| 16384 | 64 | 3167 | 1334 | 2.37 |
+| 16384 | 128 | 3171 | 1451 | 2.19 |
 
-**STAGE_TAXONOMY SoT:** [`scripts.st_report.stage_taxonomy.STAGE_TAXONOMY`](../../scripts/st_report/stage_taxonomy.py) · export [`plots/stage_taxonomy.json`](plots/stage_taxonomy.json) (shared with §8.1 seg names + staged PR9). ISA-mix §9 stays ops/N-orthogonal.
+**Figure 4. SIMT/SIMD ratio across G, one line per tile size.** Shaded band above the 1.0 line = SIMD better; below = SIMT better.
 
-Window = first..last issue of defining opcodes (**overlap OK**). SoftLib dual_drain overlaps heavily; SIMD VL-res is a **fused** loop → every stage mid ≈ body mid (~1.35) — written explicitly, not invented walls.
+![SIMT vs SIMD ratio across G](plots/ratio-grid.png)
 
-#### SoftLib SIMT (official mid 3.30 / PR9 mid-med 3.40)
+- SIMD wins every cell: ratios run 1.45–3.46, all above 1.
+- The G=32 dip is the half-warp predication lifting: all 32 lanes go live and the ratio bottoms out (1.45 at N=8192, 1.72 at N=16384) — the closest SIMT gets to SIMD in this study.
+- The ratio rises again at G=64/128 — the `warp_g64` probe pays an in-thread max over packed pairs per group while SIMD's per-strip overhead amortizes.
+- The 16384 line sits above the 8192 line at every G: SIMD's fixed overheads amortize with tile size while SIMT scales linearly.
 
-| segment | defining opcodes | VF-local ticks | mid_med IPC | mid_mean IPC | n_defining |
-|---------|------------------|---------------:|------------:|-------------:|-----------:|
-| `S_load` | LDS | 51–695 | **3.25** | 3.0724 | 256 |
-| `S_reduce` | REDUX, FADD, SEL, FSETP_I | 190–1037 | **3.5** | 3.4901 | 1536 |
-| `S_scale` | FDIV_I | 320–1065 | **3.5** | 3.4719 | 256 |
-| `S_eltwise` | FMUL | 369–1137 | **3.45** | 3.3511 | 256 |
-| `S_store` | STS | 421–1177 | **3.4** | 3.2209 | 256 |
 
-#### SIMD VL-res (official mid 1.45 / PR9 mid-med 1.35) — fused ⇒ mid≈body
+**Table 9. Instruction census on the kept schedules.** Size is the per-issue width; count is dump issues inside the VF window.
 
-| segment | defining opcodes | VF-local ticks | mid_med IPC | mid_mean IPC | n_defining |
-|---------|------------------|---------------:|------------:|-------------:|-----------:|
-| `S_load` | VLDI | 13–1857 | **1.35** | 1.363 | 128 |
-| `S_reduce` | VCMAX, VMAX, VAND | 16–1889 | **1.35** | 1.3639 | 640 |
-| `S_scale` | VSEL, VDIV, VDUP | 18–1918 | **1.35** | 1.3627 | 1536 |
-| `S_eltwise` | VMUL | 77–1922 | **1.35** | 1.365 | 128 |
-| `S_store` | VSTI | 84–1929 | **1.35** | 1.3651 | 128 |
+| Role | SIMT opcode | Per issue | Count | SIMD opcode | Per issue | Count |
+| --- | --- | ---: | ---: | --- | ---: | ---: |
+| Load | `SIMT_LDS` | 64 B | 512 | `RV_VLD` | 256 B | 264 |
+| Convert | `SIMT_F2F` | 32 el | 1024 | — | — | — |
+| Abs / max | `SIMT_FMNMX_I` + `SIMT_REDUX` | 32 el | 512 + 512 | `RV_VABS_FP` + `RV_VMAX` | 64 el | 128 + 128 |
+| Floor (`1e-6`) | inside `SIMT_FMNMX_I` | — | — | `RV_VCMP_GT` + `RV_VSEL` | 64 el | 8 + 8 |
+| Reciprocal | `SIMT_FDIV_I` | 32 el | 512 | `RV_VDIV` | 64 el | 8 |
+| Multiply | `SIMT_FMUL` | 32 el | 512 | `RV_VMUL` | 64 el | 128 |
+| Store | `SIMT_STS` | 64 B | 512 | `RV_VST` | 256 B | 136 |
 
-JSON: [`plots/sb8_g32_stage_mid_ipc.json`](plots/sb8_g32_stage_mid_ipc.json).
+- The census shows where the 2.81× comes from: the SIMD issues are 64 wide against 32 lanes and predicated halves, and the reciprocal collapses from 512 issues to 8.
 
----
+Suggestions:
 
-## 9. ISA mix SIMT vs SIMD (per 32×4B → el/cyc) (A2 · Lok t546u)
+- Table 3: `RV_VMUL` already sits on its line; the SIMD headroom in this spelling is the eight divide/floor latency bands and the half-rate loads (`simd-uarch/SV8-theoretical-simd.md`, Table 3 and Table 4).
+- Table 5: `SIMT_REDUX` is the widest band with no uarch line; a `SIMT_REDUX` burst cell would turn the Table 6 roof from best-line into a checked bound.
+- Figure 3 / Table 7: the ~485-tick front stall before the first `RVEC*` is real but outside the published chart; worth one look before the SIMD climb.
+- Section 6: the PTO-DSL body has no run yet; adding it would fill the third arm of Table 8.
 
-**Unit:** N=**32** elements × 4B · E=**8192** · units = E/N = **256**.  
-**IPC def:** body IPC = `body_calls / VF_cyc` (prefer over mid for the bridge).  
-**Bridge:** `pred_el/cyc ≈ IPC × (N / ops_per_N)` with `ops_per_N = call_count / units` (family sum or body_calls/units).
+## Appendix
 
-Measured harvest JSON: [`plots/sb8_g32_isa_mix_per32.json`](plots/sb8_g32_isa_mix_per32.json).
-
-### 9.1 Family ops / 32×4B (both arms)
-
-| family | SoftLib ops/N (opcodes) | SIMD ops/N (opcodes) |
-|--------|-------------------------|----------------------|
-| load | **1.0** (LDS×256) | **0.5** (VLDI×128) |
-| store | **1.0** (STS×256) | **0.5** (VSTI×128) |
-| reduce | **2.0** (REDUX+FADD) | **2.5** (VCMAX+VMAX+VAND) |
-| scale | **1.0** (FDIV_I) | **6.0** (VSEL×1024 + VDIV+VDUP) |
-| eltwise | **1.0** (FMUL) | **0.5** (VMUL×128) |
-| pred_tax | **6.0** (IADD+FSETP+SEL ×512 each) | **0.0** |
-| **listed total** | **12.0** | **10.0** |
-| body_calls/units | **12.375** (3168/256) | **10.082** (2581/256) |
-
-Raw `call_count` (opcode_detail in JSON): SoftLib LDS/STS/REDUX/FADD/FDIV/FMUL=256; IADD/FSETP/SEL=512. SIMD VLDI/VSTI/VMUL/VAND=128; VCMAX/VMAX/VDIV/VDUP=256; VSEL=1024.
-
-### 9.2 Bridge: pred el/cyc ↔ measured
-
-| arm | VF_cyc | body_calls | body IPC | mid W20 | ops/N (body) | pred el/cyc | measured el/cyc |
-|-----|-------:|-----------:|---------:|--------:|-------------:|------------:|----------------:|
-| SoftLib dual_drain | 1210 | 3168 | **2.618** | 3.30 | 12.375 | **6.7702** | **6.7702** |
-| SIMD VL-res | 1964 | 2581 | **1.314** | 1.45 | 10.082 | **4.1711** | **4.1711** |
-
-`pred_ratio_body` ≈ **1.623** ≈ SoftLib÷SIMD measured **1.623**.
-
-### 9.3 Attribution (one line · SoftLib vs paint)
-
-ops/N is **close** (12.4 vs 10.1) → SoftLib win vs **paint** ≈ **IPC density** (~2.62 vs ~1.31, ~2×), not fewer ISA ops; SIMD **VSEL scale paint** inflates scale ops/N (6.0 vs SoftLib 1.0 FDIV_I). SoftLib pays pred_tax (6.0) but still wins on issue density (PR9 mid ~3.4 vs ~1.35).
-
-### 9.4 Pack / keeplive ISA bridge (measured · uncrowned · t566u)
-
-JSON: [`sb8_g32_pack_isa_mix_per32.json`](sb8_g32_pack_isa_mix_per32.json) · N=32 · E=8192 · units=256.
-
-| arm | VF | body_calls | body IPC | ops/N (body) | pred el/cyc | measured el/cyc |
-|-----|---:|-----------:|---------:|-------------:|------------:|----------------:|
-| pack_ub_vl256 | 969 | 1089 | **1.1238** | **4.2539** | **8.4541** | **8.4541** |
-| keeplive_vbrc_vl256 | 1065 | 983 | **0.9230** | **3.8398** | **7.6920** | **7.6920** |
-| SoftLib dual_drain (ref) | 1210 | 3168 | 2.618 | 12.375 | 6.7702 | 6.7702 |
-| paint VL-res (ref) | 1964 | 2581 | 1.314 | 10.082 | 4.1711 | 4.1711 |
-
-**Attribution:** pack mid-IPC (~1.1) is **below** SoftLib (~3.4), but **ops/N collapses** (~4.25 vs SoftLib 12.4 / paint 10.1) via scale tax kill (VDIV 4 + VSELR 128 vs paint VSEL 1024+VDIV 256) → el/cyc **8.45** (**PRC-SCH-003**). Bridge `|pred/meas−1|=0` on pack/keeplive body definition.
-
-Balanced opcode totals: pack body_calls **1089** / keeplive **983** (instr_exe; VF excluded) — see dig dumps CSVs.
-
----
-
-## 10. Conclusion (3 arms + pack measured uncrowned)
-
-| # | Arm | el/cyc | VF | one-liner |
-|---|-----|-------:|---:|-----------|
-| 1a | **SIMD pack_ub_vl256** | **8.4541** | 969 | measured · raw > SoftLib · **no crown** (**A3/A4 · PRC-SCH-003**) |
-| 1b | **SIMD keeplive_vbrc_vl256** | **7.6920** | 1065 | measured · raw > SoftLib · **no crown** |
-| 1c | **SIMD paint VL-res KEEP-X** | **4.1711** | 1964 | prior SIMD_best cell; recip+VMUL≡same; UB-reload falsified (**A3**) |
-| 2 | **SIMT Ascend default** | **~0.14** | — | stock; not SoftLib best |
-| 3 | **SIMT SoftLib hand-craft** (dual_drain T512 `axis=1xG`) | **6.7702** | 1210 | SoftLib SoT **leave alone**; vs paint SoftLib÷SIMD **1.623×** (**A2**) |
-
-**E=4k appendix (§6.1):** fused+noeps SoftLib mid-IPC **2.65** beats keep/pack (~1.0) at E=4096 only — dual_drain density, not 1/32-vs-1/64; **CONTINUE / no SoftLib DONE**.
-
-**Headline:** SoftLib ≻ **paint** SIMD on G32 Case-3 (PR9 mid ~3.4 vs ~1.35 + S_scale) citing **PRC-IPC-001 · PRC-SCH-001 · PRC-SCH-002 · PRC-MEM-001**. Pack/keeplive Legal schedule raw-beats SoftLib on el/cyc via ops/N collapse (**PRC-SCH-003**) with lower mid-IPC — **CONTINUE / no SoT crown / no merge** without Lok yes.
-
-### COMPARE harvest
-
-| vs | status |
-|----|--------|
-| KPI vs REGRESSION-2 tip numbers (handoff table) | **MATCH** SoftLib 6.7702 / paint SIMD 4.1711 / t779 / t756 |
-| Pack dig RESULT (t548u) | **MATCH** pack 8.4541 / keeplive 7.6920 / vl64 COMPILE_CLIFF |
-| Motif-seed Coverage COMPARE | SoftLib dual_drain ✓ · VL-res paint ✓ · **pack_ub_vl256 ✓** · **keeplive_vbrc_vl256 ✓** · pack_ub_vl64 COMPILE_CLIFF ✓ · recip≡VL-res ✓ · UB-reload falsified ✓ · stage×VL-util ✓ |
-| KPI N/A rows | none for primary pair; crown = N/A until Lok yes |
-
-### Checklist (st-report SoftLib≻SIMD + Case-3 pack bar)
-
-- [x] Aims `A1…` cited (+ A4 pack coverage)
-- [x] SEMANTICS_GATE SoftLib + paint + pack/keeplive PASS; vl64 cliff
-- [x] SoftLib SIMT measured (not silent TODO); SoftLib SoT leave alone
-- [x] `era=case3-quant-bcast` on rows
-- [x] PR9 SoftLib + paint + **pack** + **keeplive** `*_running_ipc_pr9.png` + `opcode_lanes_ipc` + non-empty lanes
-- [x] Per-segment mix+IPC table SoftLib vs paint (pack PR9 mid recorded; full pack↔SoftLib segment CSV optional next)
-- [x] Stage mid-IPC SoftLib + paint; pack/keeplive PR9 mid-med recorded
-- [x] ISA-mix per 32×4B → el/cyc bridge SoftLib↔paint + **pack/keeplive §9.4**
-- [x] Stage×VL-util column (§4.0b) · **PRC-SCH-003**
-- [x] Ready PRC-ids cited (incl. PRC-SCH-003 · PRC-IPC-001)
-- [ ] Pack vs SoftLib full per-segment CSV harvest — **optional**
-- [ ] Tip `EXPLORATION_TRACE.md` — optional (dig TRACE present)
-
----
-
-## 11. Trace pointer
-
-**Tip TRACE:** still optional for the SoftLib≻paint redo (`/workspace/sv8_g32_sb8_t772u/EXPLORATION_TRACE.md` MISSING).  
-**Dig TRACE (pack):** PRESENT at `/workspace/sv8_simd_pack_scale_t548u/EXPLORATION_TRACE.md` (t548u explore).  
-**Why tip TRACE optional:** SoftLib/paint ANALYSIS was a tip-skill redo, not explore-from-prompt; pack dig carries its own TRACE.
-
----
-
-## 12. G16 footnote (superseded SoftLib target)
-
-| arm | el/cyc | VF | note |
-|-----|-------:|---:|------|
-| G16 simt-asc | 0.2864 | 28603 | stock — **not** SoftLib |
-| G16 size-1 SIMD | 0.06361 | 128790 | not VL-res SoT |
-| **G32 SoftLib dual_drain (this ANALYSIS)** | **6.7702** | **1210** | **primary SoftLib≻SIMD pair** |
-| **G32 VL-resident SIMD** | **4.1711** | **1964** | SIMD_best |
-
----
-
-## 13. MISSING / next
-
-| item | status | next-cmd |
-|------|--------|----------|
-| PR9 SoftLib + paint | **PRESENT** | — |
-| PR9 pack_ub + keeplive | **PRESENT** (t566u) | — |
-| Per-segment + stage mid-IPC (SoftLib↔paint) | **PRESENT** | — |
-| Stage×VL-util (Case-3 SIMD) | **PRESENT** §4.0b | — |
-| ISA-mix per-32 SoftLib↔paint + pack | **PRESENT** | — |
-| Pack vs SoftLib full per-segment harvest | optional | harvest pack instr_exe windows vs SoftLib CSV |
-| Dig EXPLORATION_TRACE.md | **PRESENT** | `/workspace/sv8_simd_pack_scale_t548u/EXPLORATION_TRACE.md` |
-| Tip EXPLORATION_TRACE.md | optional | leave |
-| tilelangGym PR #11 pack+PR9 + E4k §6.1 | this push (t584u) | tip SHA in commit — **no merge** |
-| E=4k SoftLib turning-point §6.1 + 3× E4096 PR9 | **PRESENT** (t584u) | dig `/workspace/sv8_e4k_simt_win_ipc_t582u/` — **no SoftLib DONE** |
-| SoftLib fused+noeps DONE across tiles | **not done** | SoftLib wins only E=4096 in noeps matrix; E=8192 pack still ahead — CONTINUE |
-| SoftLib SMEM half-warp / shared-mem LDS-STS (t556u wait → t568u scaffold / t567u) | **MISSING** PASS KPI (peanut dig empty reports; box has ASC+TAGS) | `bash /mnt/fluxdata/happybot/sv8_softlib_smem_t568u/scripts/run_t568u.sh` → read `reports/RESULT_t568u.tsv` vs dual_drain **6.7702** |
-| SIMD vdiv_x PR9 overlay | optional | `make_pr9… --dump simd_recip_vmul_t779u/vdiv_x_g32.instr_log.dump` |
-| spill_dist (t756) | unfinished · not needed | leave |
-| SoT crown pack over SoftLib | **not done** | needs Lok yes |
+- Toolchain. SIMT: Ascend backend, checkout `/home/onasismelchiorjeyakumar/workspace/tilelang`, venv `.venv`, `build/lib/libtilelang.so` already built (not rebuilt). SIMD: PTO backend, checkout `/home/onasismelchiorjeyakumar/workspace/simd_exploration/tilelang`, `ptoas` from that venv. CANN `/mnt/fluxdata/Ascend/cann_92b2/cann-9.2.0-beta.2`.
+- Recording: `npusim record -s Ascend950 -n 0`; kept logs are the three veccore0 files per run (appendix of `~/workspace/skills-library/analyze/st-analysis/spine.md`).
+- Split logs. Files over 50 MB are stored as 40 MB `split -d` parts to keep the folder transfer-friendly. Seven logs are split: `runs/simd-live-r64c128g16-t64/logs/instr.bin` (6 parts), the two veccore0 dumps in `runs/simd-live-r{64c256g16,r128c128g16,r128c128g128}-t64/logs/` (2 parts each). Before any tool reads one, rejoin in place: `cat <log>.part-* > <log>` (e.g. `cat runs/simd-live-r64c128g16-t64/logs/instr.bin.part-* > runs/simd-live-r64c128g16-t64/logs/instr.bin`), and re-split the same way after regenerating a chart. Every part set was md5-verified against the original before the original was removed.
+- Breakdown (Tables 3, 5, 7): pairing of `logs/instr.bin` by PC and ID inside the VF window; busy = union of `[issue, completion]` merged across warps.
+- Figures 1–2: `tools/instr-ipc-plot.py runs/simt-warp_reduce3-r64c128g16-t1024/logs/instr.bin plots/simt-warp_reduce3-t1024-{instr,warp}.png --mode {instr,warp} --pipes RVEC --pipe-panel RVECEX --omit S2R,MOVI,LOP3,ISETP_I,SHFI,MOV,LEA,IADD_X,IADD,END,IMAD_I,PLOP3 [--origin first for instr]`.
+- Figure 4 (ratio grid): `plot_ratio_grid.py` renders `plots/ratio-grid.{png,svg,html}` from `ratio-grid.json` (hand-built SVG in the SV3 style, rasterized with CairoSVG; no browser needed on aarch64).
+- Figure 3: `tools/instr-ipc-plot.py runs/simd-live-r64c128g16-t64/logs/instr.bin plots/simd-base-instr.png --mode instr --kind simd --pipes RVEC --pipe-panel RVECEX --origin first --omit SZEROEXT,SSHLI,SSUB,SMAX,SADD,SMIN,PLT,VLOOP,SMEM_BAR,SEND,SNOP,SMOVI,VDUPS,SMOVK,PSET`.
+- Sources that were not kept: the discarded SIMT rungs and the G=64 probe live in `sv8_case3_bcast.py` and the exploration sections of the theoretical files.

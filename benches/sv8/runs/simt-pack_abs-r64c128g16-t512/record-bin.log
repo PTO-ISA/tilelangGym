@@ -1,0 +1,98 @@
+
+███╗   ██╗██████╗ ██╗   ██╗    ███████╗██╗███╗   ███╗    
+████╗  ██║██╔══██╗██║   ██║    ██╔════╝██║████╗ ████║    
+██╔██╗ ██║██████╔╝██║   ██║    ███████╗██║██╔████╔██║    
+██║╚██╗██║██╔═══╝ ██║   ██║    ╚════██║██║██║╚██╔╝██║    
+██║ ╚████║██║     ╚██████╔╝    ███████║██║██║ ╚═╝ ██║    
+╚═╝  ╚═══╝╚═╝      ╚═════╝     ╚══════╝╚═╝╚═╝     ╚═╝    
+                                                        
+    Join the conversation and help shape the future.
+    └─ https://gitcode.com/org/cann/discussions/50
+
+Notice: The cannsim command will be discontinued soon. Please use npusim instead.
+
+
+===============================================================================
+    AscendC Kernel Simulation Tool  -  Start (2026-12-04 17:02:33 +0800)
+===============================================================================
+[1/3] Preflight                OK  USER_APP=run_one.py SoC=Ascend950 cores=0
+[2/3] Paths resolved           OK
+[3/3] Simulation
+[2026-12-04 09:02:34] [INFO] Runtime dirs ready: log, log/ub_log, run_log under /mnt/fluxdata/onasismelchiorjeyakumar/workspace/pto-analysis/Tilelang/ST/ST-Analysis/SV8.SkillsTest/runs/simt-pack_abs-r64c128g16-t512/npusim-bin
+[2026-12-04 09:02:34] [INFO] log_ca under /mnt/fluxdata/onasismelchiorjeyakumar/workspace/pto-analysis/Tilelang/ST/ST-Analysis/SV8.SkillsTest/runs/simt-pack_abs-r64c128g16-t512/npusim-bin/npusim_20261204170234_run_one.py/record
+
+Reference benchmarks (lab baseline · 64c@2.8GHz · for reference only)
+[NOTE] CAMODEL runs on CPU — slower than real hardware
+[NOTE] CPU > 16 cores · Memory > 32GB
+
++--------------+-----------------------+----------------------------------+-----------------+
+|Operator type | Case name             | Parameters                       | Simulation time |
++--------------+-----------------------+----------------------------------+-----------------+
+|CV MIX        | FA                    | query, key, value shape: {256, 1 | 93.6s           |
+|              |                       | 128}                             |                 |
+|CV MIX        | FAG                   | query, key, value shape: {256, 1 | 130.0s          |
+|              |                       | 128}                             |                 |
+|CV MIX        | IFA                   | query shape:{1, 2, 1, 16}, key   | 63.0s           |
+|              |                       | value shape: {1, 2, 2, 16}       |                 |
+|CV MIX        | PFA                   | query shape:{1, 2, 1, 16}, key   | 58.4s           |
+|              |                       | value shape: {1, 2, 2, 16}       |                 |
+|CUBE          | Matmul(Non-Quantized) | M*N, N*K, M=16, N=32, K=16       | 30.7s           |
+|CUBE          | Matmul A8W8           | M*N, N*K, M=16, N=16, K=16       | 32.7s           |
+|CUBE          | Matmul A16W8          | M*N, N*K, M=16, N=32, K=16       | 40.9s           |
+|VECTOR        | Softmax(Regbase)      | batch_size:4, feature_dim:2      | 24.5s           |
++--------------+-----------------------+----------------------------------+-----------------+
+
+  What will run
+   cwd             /mnt/fluxdata/onasismelchiorjeyakumar/workspace/pto-analysis/Tilelang/ST/ST-Analysis/SV8.SkillsTest/runs/simt-pack_abs-r64c128g16-t512/npusim-bin
+   cmd             bash -c '/home/onasismelchiorjeyakumar/workspace/tilelang/.venv/bin/python /home/onasismelchiorjeyakumar/workspace/tilelang/work/ST-Analysis/SV8.SkillsTest/run_one.py simt 64 128 16 512 pack_abs /home/onasismelchiorjeyakumar/workspace/tilelang/work/ST-Analysis/SV8.SkillsTest/runs/simt-pack_abs-r64c128g16-t512'
+   soc             Ascend950
+   python-env      /usr/bin/python3
+   launch-kind     command
+   core-id         0
+[2026-12-04 09:02:34] [INFO] (cores=0, ai_cores=32)
+
+[npusim 00:00.3] [user] » Loading tilelang libs from dev root: /home/onasismelchiorjeyakumar/workspace/tilelang/build
+[npusim 00:02.5] [phase] phase → driver init
+[npusim 00:02.5] [user] » soc version: Ascend950PR
+[npusim 00:02.5] [user] » [camodel_config] Using config from SO dir: /mnt/fluxdata/Ascend/cann_92b2/cann-9.2.0-beta.2/tools/simulator/Ascend950PR_9589/camodel/camodel_v100.json
+[npusim 00:02.5] [user] » [camodel_config] Alias: sysconf -> soc_mp.cfg
+[npusim 00:02.5] [user] » [camodel_config] Loaded config from: /mnt/fluxdata/Ascend/cann_92b2/cann-9.2.0-beta.2/tools/simulator/Ascend950PR_9589/camodel/camodel_v100.json (1 sections)
+[npusim 00:02.5] [user] » [camodel_config] Override esl_top_thread_cnt = 32 (in soc_mp.cfg)
+[npusim 00:05.0] [phase] phase → loading model files
+[npusim 00:05.0] [info] ddr: lpddr5 1900 Mbps, 1 Channels, 1 Ranks, Gbuf false, IECC false
+[npusim 00:05.8] [phase] phase → core init (die 0)
+[npusim 00:05.9] [phase] phase → stars scheduler config
+[npusim 00:06.7] [phase] phase → core build (die 0)
+[npusim 00:07.0] [phase] phase → smmu page build
+[npusim 00:07.0] [info] smmu page build done
+[npusim 00:09.3] [phase] phase → sim start
+[npusim 00:09.3] [info] die 0 created
+[npusim 00:13.7] [info] smmu page build done
+[npusim 00:16.0] [info] die 1 created
+[npusim 00:17.0] [info] die 2 created
+[npusim 00:18.0] [info] die 3 created
+[npusim 00:18.0] [phase] phase → SoC ready, awaiting tasks
+[npusim 00:19.0] [info] hardware sim finished: 9.76s (die 0)
+[npusim 00:19.2] [info] hardware sim finished: 3.21s (die 1)
+[npusim 00:19.2] [info] hardware sim finished: 2.23s (die 2)
+[npusim 00:30.3] [heartbeat] signal=alive + recent logs phase=soc_ready pgid=2989573 processes=3 threads=69 cpu_cores=12.0 resident=7.22G log_lines=210
+[npusim 00:43.6] [phase] phase → task dispatching
+[npusim 01:00.7] [heartbeat] signal=alive + recent logs phase=task_dispatch pgid=2989573 processes=1 threads=67 cpu_cores=11.5 resident=7.05G log_lines=234
+[npusim 01:04.4] [phase] phase → task 0 done
+[npusim 01:04.5] [user] » Parallel Simulation: All threads are joined.
+[npusim 01:04.5] [phase] phase → model stopped
+[npusim 01:07.3] [user] » 2026-12-04 17:02:53  [TileLang:tilelang.jit.kernel:INFO] (kernel.py:142): TileLang begins to compile kernel `main` with `out_idx=-1`
+[npusim 01:07.3] [user] » 2026-12-04 17:03:16  [TileLang:tilelang.jit.kernel:INFO] (kernel.py:150): TileLang completes to compile kernel `main`
+[npusim 01:07.3] [user] » PASS simt-pack_abs-r64c128g16-t512 max_abs=0.000e+00 so=/home/onasismelchiorjeyakumar/workspace/tilelang/work/ST-Analysis/SV8.SkillsTest/runs/simt-pack_abs-r64c
+[2026-12-04 09:03:42] [INFO] USER_APP executed successfully in 68.71s
+[2026-12-04 09:03:42] [INFO] Archived 1 *instr.bin file(s) to /mnt/fluxdata/onasismelchiorjeyakumar/workspace/pto-analysis/Tilelang/ST/ST-Analysis/SV8.SkillsTest/runs/simt-pack_abs-r64c128g16-t512/npusim-bin/npusim_20261204170234_run_one.py/record
+────────────────────────────────────────────────────────────────────────
+Simulation SUCCESS  ·  run time 68.7s  ·  hardware sim 9.76s / 3.21s / 2.23s
+
+Artifacts
+  archive   /mnt/fluxdata/onasismelchiorjeyakumar/workspace/pto-analysis/Tilelang/ST/ST-Analysis/SV8.SkillsTest/runs/simt-pack_abs-r64c128g16-t512/npusim-bin/npusim_20261204170234_run_one.py
+  log       /mnt/fluxdata/onasismelchiorjeyakumar/workspace/pto-analysis/Tilelang/ST/ST-Analysis/SV8.SkillsTest/runs/simt-pack_abs-r64c128g16-t512/npusim-bin/npusim_20261204170234_run_one.py/npusim.log
+
+Next
+  $ npusim report -e /mnt/fluxdata/onasismelchiorjeyakumar/workspace/pto-analysis/Tilelang/ST/ST-Analysis/SV8.SkillsTest/runs/simt-pack_abs-r64c128g16-t512/npusim-bin/npusim_20261204170234_run_one.py
+────────────────────────────────────────────────────────────────────────

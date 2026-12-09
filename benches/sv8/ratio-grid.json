@@ -1,0 +1,121 @@
+{
+  "64x128": {
+    "16": {
+      "simt": {
+        "vf": 2577,
+        "n_vf": 1,
+        "run": "simt-warp_reduce3-r64c128g16-t1024",
+        "marker": "VF_SIMT"
+      },
+      "simd": {
+        "vf": 917,
+        "n_vf": 1,
+        "run": "simd-live-r64c128g16-t64",
+        "marker": "VF"
+      }
+    },
+    "32": {
+      "simt": {
+        "vf": 1227,
+        "n_vf": 1,
+        "run": "simt-warp_reduce3-r64c128g32-t1024",
+        "marker": "VF_SIMT",
+        "arm": "warp_reduce3"
+      },
+      "simd": {
+        "vf": 847,
+        "n_vf": 1,
+        "run": "simd-live-r64c128g32-t64",
+        "marker": "VF"
+      }
+    },
+    "64": {
+      "simt": {
+        "vf": 1669,
+        "n_vf": 1,
+        "run": "simt-warp_g64-r64c128g64-t2048",
+        "marker": "VF_SIMT"
+      },
+      "simd": {
+        "vf": 884,
+        "n_vf": 1,
+        "run": "simd-live-r64c128g64-t64",
+        "marker": "VF"
+      }
+    },
+    "128": {
+      "simt": {
+        "vf": 1676,
+        "n_vf": 1,
+        "run": "simt-warp_g64-r64c128g128-t2048",
+        "marker": "VF_SIMT"
+      },
+      "simd": {
+        "vf": 871,
+        "n_vf": 1,
+        "run": "simd-live-r64c128g128-t64",
+        "marker": "VF"
+      }
+    }
+  },
+  "128x128": {
+    "16": {
+      "simt": {
+        "vf": 4827,
+        "n_vf": 1,
+        "run": "simt-warp_reduce3-r128c128g16-t1024",
+        "marker": "VF_SIMT",
+        "arm": "warp_reduce3"
+      },
+      "simd": {
+        "vf": 1397,
+        "n_vf": 1,
+        "run": "simd-live-r128c128g16-t64",
+        "marker": "VF"
+      }
+    },
+    "32": {
+      "simt": {
+        "vf": 2116,
+        "n_vf": 1,
+        "run": "simt-warp_reduce3-r128c128g32-t1024",
+        "marker": "VF_SIMT",
+        "arm": "warp_reduce3"
+      },
+      "simd": {
+        "vf": 1230,
+        "n_vf": 1,
+        "run": "simd-live-r128c128g32-t64",
+        "marker": "VF"
+      }
+    },
+    "64": {
+      "simt": {
+        "vf": 3167,
+        "n_vf": 1,
+        "run": "simt-warp_g64-r128c128g64-t2048",
+        "marker": "VF_SIMT"
+      },
+      "simd": {
+        "vf": 1334,
+        "n_vf": 1,
+        "run": "simd-live-r128c128g64-t64",
+        "marker": "VF"
+      }
+    },
+    "128": {
+      "simt": {
+        "vf": 3171,
+        "n_vf": 1,
+        "run": "simt-warp_g64-r128c128g128-t2048",
+        "marker": "VF_SIMT"
+      },
+      "simd": {
+        "vf": 1451,
+        "n_vf": 1,
+        "run": "simd-live-r128c128g128-t64",
+        "marker": "VF"
+      }
+    }
+  }
+}
