@@ -110,6 +110,27 @@ def announce_vf_mode() -> VFMode:
     return mode
 
 
+def resolve_vf_language():
+    """Resolve the tilelang module that exposes the VF frames (SimtVF / SimdVF).
+
+    The pto-dev split keeps the frames on ``tilelang.ascend.language``; the older
+    deps-stack layout re-exports them on ``tilelang.language`` and has no
+    ``tilelang.ascend``. When the ascend module is present, bridge the frames onto
+    ``tilelang.language`` so kernels written against the older layout
+    (``import tilelang.language as T; T.SimtVF``) keep working.
+    """
+    import tilelang.language as tl_lang
+
+    try:
+        import tilelang.ascend.language as ascend_lang
+    except Exception:
+        return tl_lang
+    for _name in ("SimtVF", "SimdVF", "SimtVFFrame", "SimdVFFrame"):
+        if not hasattr(tl_lang, _name) and hasattr(ascend_lang, _name):
+            setattr(tl_lang, _name, getattr(ascend_lang, _name))
+    return ascend_lang
+
+
 def vf_frame(threads: int | list[int] | tuple = 128, latency: int = 0):
     """Frame for the active ``ST_VF_MODE`` (SimtVF or SimdVF only).
 
@@ -119,7 +140,7 @@ def vf_frame(threads: int | list[int] | tuple = 128, latency: int = 0):
     The returned object is the ``SimtVF`` / ``SimdVF`` frame; the eager
     builder enters that frame directly.
     """
-    import tilelang.ascend.language as T
+    T = resolve_vf_language()
 
     mode = resolve_vf_mode()
     lat = int(latency)

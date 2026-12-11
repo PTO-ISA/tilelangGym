@@ -92,7 +92,9 @@ def stub_torch_npu() -> None:
 
 def patch_simdvf_ffi() -> None:
     """Best-effort SimdVF(lanes=) arity shim — leave stock if already OK."""
-    import tilelang.ascend.language as T
+    from vf_mode import resolve_vf_language
+
+    T = resolve_vf_language()
     from tilelang import _ffi_api
 
     vf_mod = None
@@ -150,6 +152,9 @@ def patch_simdvf_ffi() -> None:
     T.SimdVF = SimdVF
     if vf_mod is not None:
         vf_mod.SimdVF = SimdVF
+    import tilelang.language as _tl_lang
+
+    _tl_lang.SimdVF = SimdVF
     print("PATCHED SimdVF FFI lanes/latency/source_index fallback", flush=True)
 
 

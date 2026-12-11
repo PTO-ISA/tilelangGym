@@ -1,0 +1,9 @@
+# sv3d 24 64 16 32 keep — run provenance
+
+host: pto-b10 (edgexpert-59a6)
+when: 2026-12-11
+cann: cann_91b3 (9.1.0-beta.3)
+soc:  Ascend950PR_9599
+venv: /home/happybot/projects/venv-ptoas-vmi-0.1.3 (vmi018 ptodsl)
+cmd:  sim_dsl.sh --soc-version Ascend950PR_9599 \
+      benches/sv3/sv3d_gemv_partial_keep.py -- 

@@ -1,0 +1,56 @@
+{
+  "W": 20.0,
+  "window": "(t-W,t]",
+  "title": "sv3 / SIMD PTO-DSL best (sv3d twin, m24 keep) \u2014 running IPC (W=20)",
+  "png": "/home/ivanmang/tilelangGym/benches/sv3/report/plots/simd_dsl_best_running_ipc.png",
+  "E": 1536.0,
+  "el_cyc": 1.8640776699029127,
+  "plot_style": "opcode_lanes_ipc",
+  "parsed": {
+    "kind": "simd",
+    "vf_index": 0,
+    "vf_cyc": 824,
+    "vf_cyc_sum": 824,
+    "n_issues": 1694,
+    "source": "chrome_trace",
+    "trace": "/home/ivanmang/tilelangGym/benches/sv3/report/artifacts/sv3d_m24_vl64_k16_t32_keep/trace.json",
+    "instr_csv": "/home/ivanmang/tilelangGym/benches/sv3/report/artifacts/sv3d_m24_vl64_k16_t32_keep/instr_exe.csv"
+  },
+  "meta": {
+    "W": 20.0,
+    "body_start": 21.588812546647464,
+    "body_end": 807.8076399358924,
+    "peak_ipc": 3.3,
+    "mean_ipc_body": 2.1748370273794095,
+    "mid_med_ipc": 1.9,
+    "mid_mean_ipc": 2.2163339382940044,
+    "n_windows": 767.0,
+    "n_issues": 1694.0,
+    "lane_opcodes": [
+      "VLDI",
+      "VMUL",
+      "VADD",
+      "VDUP",
+      "VSTI",
+      "VLDS",
+      "SMOVI",
+      "SMOVK",
+      "VSTS"
+    ],
+    "lane_counts": {
+      "VLDI": 32,
+      "VMUL": 384,
+      "VADD": 384,
+      "VDUP": 16,
+      "VSTI": 16,
+      "VLDS": 368,
+      "SMOVI": 351,
+      "SMOVK": 130,
+      "VSTS": 8
+    },
+    "n_issues_all_named": 1694.0,
+    "lane_coverage": 0.9970484061393152,
+    "lane_mode": "all_isa_groups",
+    "plot_style": "opcode_lanes_ipc"
+  }
+}
