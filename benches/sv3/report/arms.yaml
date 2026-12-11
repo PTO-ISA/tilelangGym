@@ -1,7 +1,8 @@
 # benches/sv3/report/arms.yaml
 # SV3 GEMV / thin-GEMM loop-carried fp32 partial-sum RF stress.
-# SIMT arm freshly measured (cann_91b3 / Ascend950PR_9599, 2026-11-30);
-# SIMD arm carried from the pinned Oct-15 PASS/FAIL rollup (sv3d DSL twin);
+# BOTH arms freshly measured (cann_91b3 / Ascend950PR_9599):
+#   SIMT Ascend default — 2026-11-30 (VF_SIMT wrapper cycles).
+#   SIMD PTO-DSL (sv3d)  — 2026-12-11 on pto-b10 (vmi018 ptodsl venv; VF wrapper cycles).
 # SIMT SoftLib + simd-pto (sv3v) deferred / red per benches/sv3/VERDICT.md.
 st: sv3
 aims: >-
@@ -18,16 +19,24 @@ design: >-
 
 spine:
   - id: simd_dsl_best
-    label: SIMD PTO-DSL best (sv3d twin)
+    label: SIMD PTO-DSL best (sv3d twin, m24 keep)
     path: dsl
     role: simd_best
-    el_cyc: null
+    el_cyc: 1.864
+    VF: 824
+    mid_ipc_W: 1.9
     notes: >-
-      Historical pinned measurement (Oct-15, tilelang tip a3012088):
-      m24 keep wall 3.14us vs simt 6.79us (2.16x); m32 split_cm16 wall 6.88us vs
-      7.79us (1.13x); VF ratio simt/DSL 11.1x (m24) / 1.61x (m32 split).
-      Fresh sv3d VF_cyc NOT re-measured (ptoas.mlir / ptodsl env not wired for
-      this user on pto-b10) — el_cyc left null, no invented number.
+      Fresh cann_91b3 / Ascend950PR_9599 opsim 2026-12-11 (pto-b10, vmi018 ptodsl).
+      m24 keep: 24 VL-fp32 vregs live, no spill — VF 824, el/cyc 1.864, wall 3.14us,
+      mid-med IPC 1.9. SIMT m24 VF 6729 -> VF ratio 8.17x, el/cyc ratio 8.17x.
+      m32 keep SPILLS (32 vregs > RF): 156 RV_SMEM_BAR, VF 16230, el/cyc 0.126 ->
+      DSL slower than SIMT (0.54x). m32 split_cm16 (16 vregs/chunk) recovers to
+      VF 6469, el/cyc 0.317 (1.43x vs SIMT 0.2208). See trail.
+    artifacts:
+      trace: report/artifacts/sv3d_m24_vl64_k16_t32_keep/trace.json
+      instr_csv: report/artifacts/sv3d_m24_vl64_k16_t32_keep/instr_exe.csv
+      E: 1536
+      running_ipc_png: report/plots/simd_dsl_m24_keep_running_ipc_pr9.png
   - id: simt_asc_default
     label: SIMT Ascend default lowering (m32 keep)
     path: simt_asc
@@ -58,5 +67,9 @@ trail:
     reason: M=24 sensitivity; el_cyc 0.2283 VF 6729 (same arm, smaller tile)
   - id: simt_asc_m32_split_cm16
     reason: split arm; el_cyc 0.2208 VF 9277 (chunk-flush tax ~-6% vs keep)
+  - id: simd_dsl_m32_keep
+    reason: keep at M=32 SPILLS (32 VL-fp32 vregs > RF) — 156 RV_SMEM_BAR; el_cyc 0.126 VF 16230; DSL slower than SIMT (0.54x)
+  - id: simd_dsl_m32_split_cm16
+    reason: split recovery — 16 vregs/chunk, no spill; el_cyc 0.317 VF 6469 (1.43x vs SIMT split 0.2208)
   - id: simd_pto_sv3v
     reason: red — TileLang->PTODSL frontend unavailable (ModuleNotFoundError ptodsl); per VERDICT 0/61

@@ -1,0 +1,114 @@
+{
+  "W": 20,
+  "window": "(t-W,t]",
+  "title": "SV3 / SIMD PTO-DSL (M32 VL64 K16 keep (spilled)) \u2014 running IPC (W=20)",
+  "png": "/home/ivanmang/tilelangGym/benches/sv3/report/plots/simd_dsl_m32_keep_running_ipc_pr9.png",
+  "E": 2048.0,
+  "el_cyc": 0.1261860751694393,
+  "plot_style": "opcode_lanes_ipc",
+  "parsed": {
+    "kind": "simd",
+    "vf_index": 0,
+    "vf_cyc": 16230,
+    "vf_cyc_sum": 16230,
+    "n_issues": 2761,
+    "source": "chrome_trace",
+    "trace": "/home/ivanmang/tilelangGym/benches/sv3/report/artifacts/sv3d_m32_vl64_k16_t32_keep/trace.json",
+    "instr_csv": "/home/ivanmang/tilelangGym/benches/sv3/report/artifacts/sv3d_m32_vl64_k16_t32_keep/instr_exe.csv"
+  },
+  "meta": {
+    "W": 20.0,
+    "body_start": 19.798690852785985,
+    "body_end": 16213.800056795288,
+    "peak_ipc": 2.9,
+    "mean_ipc_body": 0.16931066460587663,
+    "mid_med_ipc": 0.0,
+    "mid_mean_ipc": 0.15809439788266438,
+    "n_windows": 16175.0,
+    "n_issues": 2761.0,
+    "lane_opcodes": [
+      "VLDI",
+      "VMUL",
+      "VADD",
+      "VDUP",
+      "VSTI",
+      "SMOVI",
+      "SMOVK",
+      "VLDS",
+      "SSTI",
+      "SMEM_BAR",
+      "SLDI",
+      "VSTS"
+    ],
+    "lane_counts": {
+      "VLDI": 98,
+      "VMUL": 512,
+      "VADD": 512,
+      "VDUP": 16,
+      "VSTI": 82,
+      "SMOVI": 512,
+      "SMOVK": 283,
+      "VLDS": 508,
+      "SSTI": 24,
+      "SMEM_BAR": 156,
+      "SLDI": 24,
+      "VSTS": 28
+    },
+    "n_issues_all_named": 2761.0,
+    "lane_coverage": 0.9978268743208982,
+    "lane_mode": "all_isa_groups",
+    "plot_style": "opcode_lanes_ipc",
+    "stages": [
+      {
+        "seg": "S_load",
+        "t0": 23.399155051131622,
+        "t1": 15328.233487325768,
+        "defining": [
+          "VLDI"
+        ],
+        "n_defining": 98
+      },
+      {
+        "seg": "S_reduce",
+        "t0": null,
+        "t1": null,
+        "defining": [
+          "VCMAX",
+          "VMAX",
+          "VAND"
+        ],
+        "n_defining": 0
+      },
+      {
+        "seg": "S_scale",
+        "t0": 28.798563935945072,
+        "t1": 13395.104349440138,
+        "defining": [
+          "VSEL",
+          "VDIV",
+          "VDUP"
+        ],
+        "n_defining": 16
+      },
+      {
+        "seg": "S_eltwise",
+        "t0": 35.99863405749968,
+        "t1": 15355.231390024972,
+        "defining": [
+          "VMUL"
+        ],
+        "n_defining": 512
+      },
+      {
+        "seg": "S_store",
+        "t0": 136.7944661084441,
+        "t1": 15684.620221977555,
+        "defining": [
+          "VSTI"
+        ],
+        "n_defining": 82
+      }
+    ],
+    "stage_taxonomy": "scripts.st_report.stage_taxonomy.STAGE_TAXONOMY"
+  }
+}

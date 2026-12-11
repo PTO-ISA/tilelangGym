@@ -6,11 +6,11 @@ Address-math opcodes counted in IPC, left off lanes. Window `(t−W, t]`.
 No fake PNGs — missing arms stay empty and appear in gaps.md.
 
 ## Generated from logs
+- simd_dsl_best: generate ← chrome_trace → simd_dsl_best_running_ipc.png (mid-med=1.900)
 - simt_asc_default: generate ← chrome_trace → simt_asc_default_running_ipc.png (mid-med=0.300)
 
 ## Wired (existing PNG)
 - (none)
 
 ## Skipped
-- simd_dsl_best: no artifacts logs/PNG (gap)
 - softlib_simt: no artifacts logs/PNG (gap)

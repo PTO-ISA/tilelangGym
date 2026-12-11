@@ -1,0 +1,108 @@
+{
+  "W": 20,
+  "window": "(t-W,t]",
+  "title": "SV3 / SIMD PTO-DSL (M32 VL64 K16 split_cm16) \u2014 running IPC (W=20)",
+  "png": "/home/ivanmang/tilelangGym/benches/sv3/report/plots/simd_dsl_m32_split_running_ipc_pr9.png",
+  "E": 2048.0,
+  "el_cyc": 0.31658679857783273,
+  "plot_style": "opcode_lanes_ipc",
+  "parsed": {
+    "kind": "simd",
+    "vf_index": 0,
+    "vf_cyc": 6469,
+    "vf_cyc_sum": 6469,
+    "n_issues": 2366,
+    "source": "chrome_trace",
+    "trace": "/home/ivanmang/tilelangGym/benches/sv3/report/artifacts/sv3d_m32_vl64_k16_t32_split_cm16/trace.json",
+    "instr_csv": "/home/ivanmang/tilelangGym/benches/sv3/report/artifacts/sv3d_m32_vl64_k16_t32_split_cm16/instr_exe.csv"
+  },
+  "meta": {
+    "W": 20.0,
+    "body_start": 19.79966882771366,
+    "body_end": 6451.000574154909,
+    "peak_ipc": 3.35,
+    "mean_ipc_body": 0.36467560823456213,
+    "mid_med_ipc": 0.0,
+    "mid_mean_ipc": 0.2487783207463351,
+    "n_windows": 6412.0,
+    "n_issues": 2366.0,
+    "lane_opcodes": [
+      "VLDI",
+      "VMUL",
+      "VADD",
+      "VDUP",
+      "VSTI",
+      "VLDS",
+      "SMOVI",
+      "SMOVK",
+      "VSTS"
+    ],
+    "lane_counts": {
+      "VLDI": 48,
+      "VMUL": 512,
+      "VADD": 512,
+      "VDUP": 32,
+      "VSTI": 16,
+      "VLDS": 496,
+      "SMOVI": 471,
+      "SMOVK": 258,
+      "VSTS": 16
+    },
+    "n_issues_all_named": 2366.0,
+    "lane_coverage": 0.9978867286559594,
+    "lane_mode": "all_isa_groups",
+    "plot_style": "opcode_lanes_ipc",
+    "stages": [
+      {
+        "seg": "S_load",
+        "t0": 19.79966882771366,
+        "t1": 5093.843092982779,
+        "defining": [
+          "VLDI"
+        ],
+        "n_defining": 48
+      },
+      {
+        "seg": "S_reduce",
+        "t0": null,
+        "t1": null,
+        "defining": [
+          "VCMAX",
+          "VMAX",
+          "VAND"
+        ],
+        "n_defining": 0
+      },
+      {
+        "seg": "S_scale",
+        "t0": 26.99978247788011,
+        "t1": 5101.04234835262,
+        "defining": [
+          "VSEL",
+          "VDIV",
+          "VDUP"
+        ],
+        "n_defining": 32
+      },
+      {
+        "seg": "S_eltwise",
+        "t0": 34.199037847721115,
+        "t1": 6438.401018977363,
+        "defining": [
+          "VMUL"
+        ],
+        "n_defining": 512
+      },
+      {
+        "seg": "S_store",
+        "t0": 599.3817818358615,
+        "t1": 1011.5691915706498,
+        "defining": [
+          "VSTI"
+        ],
+        "n_defining": 16
+      }
+    ],
+    "stage_taxonomy": "scripts.st_report.stage_taxonomy.STAGE_TAXONOMY"
+  }
+}

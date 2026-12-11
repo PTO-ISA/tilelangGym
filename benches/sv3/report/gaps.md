@@ -5,14 +5,15 @@ Human fill only — do not invent numbers to clear these.
 
 ## Open gaps
 
-- **simd_dsl_best**: el_cyc missing / status=TODO
+- **simd_dsl_best**: mid_in_el_cyc empty
 - **simt_asc_default**: Ascend default el/cyc + T-dim + LDS/STS 32 vs 64
 - **softlib_simt**: el_cyc missing / status=TODO
-- **simd_dsl_best**: missing report/plots/simd_dsl_best_running_ipc.png
 - **softlib_simt**: missing report/plots/softlib_simt_running_ipc.png
 
 ## Quarantined trail (must not enter ANALYSIS conclusion)
 
 - `simt_asc_m24_keep`
 - `simt_asc_m32_split_cm16`
+- `simd_dsl_m32_keep`
+- `simd_dsl_m32_split_cm16`
 - `simd_pto_sv3v`

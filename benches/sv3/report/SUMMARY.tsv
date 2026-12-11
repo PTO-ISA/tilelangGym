@@ -1,4 +1,4 @@
 arm	path	VF	el_cyc	mid_ipc_W	mid_in_el_cyc	mid_out_el_cyc	roof_name	roof_value	pct_overall	pct_mid	LDS_width	status	source
-simd_dsl_best	dsl										n/a	TODO	
+simd_dsl_best	dsl	824	1.864	1.9							n/a	PASS	arms.yaml#seed
 simt_asc_default	simt_asc	8696	0.2355	0.3			LDS32				32	PASS	arms.yaml#seed
 softlib_simt	softlib_simt											TODO	

@@ -69,16 +69,34 @@ The M=32 split case requires `M % CM == 0` (guard dropped for the DSL/VMI twins;
 
 ## 4. SIMD PTO-DSL performance
 
-Fresh sv3d re-measure is **not reproduced in this environment** — the `ptodsl`/`ptoas.mlir` frontend is not wired for this user on pto-b10 (`ModuleNotFoundError: No module named 'ptodsl'`), and the historical VMI twin `sv3v` is red for the same reason. So the SIMD arm carries the **pinned Oct-15 rollup** (`reports/PASS_FAIL_PERF.md`, tilelang remat tip `a3012088`, Ascend950PR_9599):
+**Fresh re-measure 2026-12-11** (pto-b10, `cann_91b3` / Ascend950PR_9599, `vmi018` ptodsl venv). This **supersedes** the pinned Oct-15 rollup (`reports/PASS_FAIL_PERF.md`, tilelang tip `a3012088`) — the ptodsl frontend is now importable and all three sv3d arms run PASS under `sim_dsl.sh` (gold `maxabs=0.0`). el/cyc = E / VF_cyc, VF_cyc = the `VF` wrapper row in `core0.veccore0_instr_exe.csv`.
 
-| case | simt µs | SIMD-DSL µs | wall ratio (simt/DSL) | VF ratio (simt/DSL) |
-|------|--------:|------------:|----------------------:|--------------------:|
-| M24 VL64 K16 keep | 6.79 | **3.14** | **2.16×** | **11.1×** |
-| M32 VL64 K16 split_cm16 | 7.79 | **6.88** | **1.13×** | **1.61×** |
+| case | E = M·VL | VF_cyc | **el/cyc** | wall µs | mid-med IPC (W=20) | note |
+|------|---------:|-------:|-----------:|--------:|-------------------:|------|
+| m24 keep | 1536 | 824 | **1.864** | 3.14 | **1.9** | clean — 24 fp32 vregs live |
+| m32 keep | 2048 | 16230 | **0.126** | 12.29 | 0.0 (bursty) | **SPILL — 156 `RV_SMEM_BAR`** |
+| m32 split_cm16 | 2048 | 6469 | **0.317** | 6.88 | 0.0 (bursty) | clean — 16 vregs/chunk |
 
-- SIMD wins both wall and VF cycles; the advantage is large for the small tile (M=24) and narrows for the split arm (the DSL's vload-per-K is also reload-heavy, and two chunk flushes per M=32 add DSL-side tax).
+**The headline is the SIMD register cliff, not a flat DSL win.** `keep` holds `Acc[M]` as M VL-fp32 vregs. At M=24 that is 24 vregs — fits the vector RF, the VL loop stays tight (mid IPC 1.9, **93% of the 2.0 el/cyc roof**). At M=32 it is 32 vregs — the compiler **spills** the partial sums to UB: the dump shows **156 `RV_SMEM_BAR`** (RVECST-pipe barriers) that serialize the accumulate to ~0 running IPC and collapse el/cyc to **0.126 — slower than the SIMT default (0.2355)**. `split_cm16` (chunk M=16 → 16 vregs/chunk, flush once per chunk) avoids the spill entirely and **recovers to 0.317** (2.5× over the spilled keep).
 
-**rooftop / instr mix / running IPC for the SIMD arm = MISSING** — next-cmd to fill: run a ptoas-vmi cce-st / `sv3d_gemv_partial_keep.py` case under `sim_dsl.sh` with the ptodsl venv and harvest `instr_exe.csv` + `trace.json`, then `python -m scripts.st_report plot --st sv3`.
+**Instruction mix (per case, vector + scalar tax):**
+
+| op (pipe) | m24 keep | m32 keep | m32 split |
+|-----------|---------:|---------:|----------:|
+| `RV_VLDS` (RVECLD, A reload) | 368 | 508 | 496 |
+| `RV_VMUL` (RVECEX) | 384 | 512 | 512 |
+| `RV_VADD` (RVECEX) | 384 | 512 | 512 |
+| `RV_SMEM_BAR` (RVECST) | **0** | **156** | **0** |
+| `RV_VLDI` / `RV_VSTI` / `RV_VDUP` | 32/16/16 | 98/82/16 | 48/16/32 |
+| scalar (SMOVI/SMOVK/MOV_IMM/…) | ~530 | ~470 | ~430 |
+
+**Theory roof (same layout + mapping, RVECEX-bound):** `RV_VMUL` + `RV_VADD` are the binding pair — K·M·2 vector ops at VL=64, 1 IPC ⇒ `roof = E / (K·M·2) = 2.0 el/cyc` for both M (E and the op count scale together).
+
+- m24 keep: 1.864 / 2.0 = **93%** of roof (near-bound; the A-vload latency is almost fully hidden).
+- m32 split: 0.317 / 2.0 = **16%** (A-reload-each-K dependency + chunk-loop scalar overhead dominate).
+- m32 keep: 0.126 / 2.0 = **6%** (spill-bound).
+
+**Sensitivity:** M 24→32 keep drops 1.864 → 0.126 (−93%, register cliff); the split arm at M=32 is the correct shape and lands at 0.317 (vs SIMT split 0.2208, 1.43×). Wall time mirrors the VF cycles (3.14 / 12.29 / 6.88 µs); note the fresh SIMT wall (3.74 µs m24) is much faster than the old 6.79 µs pin, so the *wall* ratio no longer favours the DSL as strongly as the Oct-15 rollup implied.
 
 ---
 
@@ -136,40 +154,50 @@ For the **SIMT Ascend-default arm** (fresh opsim dump → `trace.json` + `instr_
 
 The lanes show every present ISA group (LDS, F2F, FFMA, STS, IADD/LEA/SHFI/IMAD address-math, ISETP_I/BRANCH, END) — not an IPC-only or compute-only thin set. peak IPC 0.65 (keep) / 0.75 (split).
 
-**SIMD arm overlay = MISSING** — next-cmd: (as §4) harvest sv3d `instr_log.dump` + rerun `plot --st sv3`.
+**SIMD arm overlays (fresh 2026-12-11):**
+
+| arm case | mid-med IPC (W=20) | mean IPC body | plot |
+|----------|-------------------:|--------------:|------|
+| m24 keep | **1.90** | 2.17 | [`report/plots/simd_dsl_m24_keep_running_ipc_pr9.png`](report/plots/simd_dsl_m24_keep_running_ipc_pr9.png) |
+| m32 keep (spilled) | 0.0 (bursty) | 0.169 | [`report/plots/simd_dsl_m32_keep_running_ipc_pr9.png`](report/plots/simd_dsl_m32_keep_running_ipc_pr9.png) |
+| m32 split_cm16 | 0.0 (bursty) | 0.365 | [`report/plots/simd_dsl_m32_split_running_ipc_pr9.png`](report/plots/simd_dsl_m32_split_running_ipc_pr9.png) |
+
+The SIMD lanes show the vector ISA groups (`VLDI`/`VLDS` loads, `VMUL`/`VADD`/`VDUP` compute, `VSTI`/`VSTS` stores, scalar `SMOVI`/`SMOVK`); the m32-keep overlay additionally shows the `SMEM_BAR`/`SSTI`/`SLDI` spill lanes that mark the register cliff. m24 keep runs a tight ~1.9 mid-IPC VL loop (peak 3.3); both m32 arms are **bursty** — the A-vload-per-K dependency and chunk-loop scalar tax empty most 20-cycle windows (median window 0), so the honest running-IPC figure is the body mean (0.169 / 0.365), not the mid-med.
 
 ---
 
 ## 8. Per-segment opcode mix + stage mid-IPC
 
-Both-arm compare is not closed (SIMD dump missing), so §8.1/§8.2 are partially filled for the SIMT arm only. Segmentation uses the `simt` frontend convention (load = LDS, compute = FFMA/F2F, store = STS; no reduce/scale stage in a GEMV):
+Both-arm compare is now closed (SIMD dump harvested fresh). Segmentation: `simt` frontend (load = LDS, compute = FFMA/F2F, store = STS) vs `simd` frontend (load = VLDS/VLDI, compute = VMUL/VADD, store = VSTI/VSTS); no reduce/scale stage in a GEMV (S_reduce is N/A for both).
 
-| segment | defining op | m32 keep issues | m32 split issues |
-|---------|------------|----------------:|-----------------:|
-| S_load  | LDS.32 | 528 | 544 |
-| S_eltwise/compute | FFMA (+F2F) | 1024 (+528) | 1024 (+544) |
-| S_store | STS | 32 | 32 |
+| segment | defining op (simt) | m32 keep | m32 split | defining op (simd) | m32 split |
+|---------|--------------------|---------:|----------:|--------------------|----------:|
+| S_load  | LDS.32 | 528 | 544 | VLDS+VLDI | 544 |
+| S_compute/S_eltwise | FFMA (+F2F) | 1024 (+528) | 1024 (+544) | VMUL+VADD | 1024 |
+| S_store | STS | 32 | 32 | VSTI+VSTS | 32 |
 
-Stage **mid-IPC** (shared harness `STAGE_TAXONOMY` does not define a `simt_asc` frontend map, so the window = first→last issue of the defining op, overlap OK):
+Stage **mid-IPC** (defining-opcode first→last issue window, overlap OK; SIMT uses the fused-body convention, SIMD uses the `simd` STAGE_TAXONOMY → staged PNGs):
 
-| case | S_load mid-med | S_compute mid-med | S_store mid-med |
-|------|---------------:|------------------:|----------------:|
-| m32 keep | ~0.30 (LDS window) | ~0.30 (FFMA window) | low (32 issues) |
+| case | S_load window | S_eltwise window | S_store window |
+|------|--------------:|-----------------:|---------------:|
+| SIMT m32 keep | ~0.30 (LDS) | ~0.30 (FFMA) | low (32 issues) |
+| SIMD m24 keep | ~1.9 (VLDI) | ~1.9 (VMUL) | low |
+| SIMD m32 split | bursty (VLDS) | bursty (VMUL) | low |
 
-*No walls invented — S_compute and S_load windows overlap in this fused reload loop; the whole-body mid-med is the honest single number (0.30).*
+*No walls invented — SIMT S_compute/S_load windows overlap in the fused reload loop (honest body mid-med 0.30); SIMD m32 arms are bursty (§7). The SIMD compute stage is 1024 VL-ops vs the SIMT 1552 (1024 FFMA + 528 F2F) — the DSL drops the fp16→fp32 F2F conversion tax the SIMT lowering pays, at the cost of the A-vload-per-K vs the SIMT per-thread LDS.*
 
 ## 9. ISA mix SIMT vs SIMD (per N×4B → el/cyc bridge)
 
-**MISSING** for the SIMD arm (no sv3d dump). SIMT side (m32 keep, N=32, E=2048):
+Both arms harvested (m32, N=32, E=2048 → E/N = 64):
 
-| family | ops | ops_per_N (call_count ÷ E/N) |
-|--------|-----:|-----------------------------:|
-| load (LDS) | 528 | 8.25 |
-| store (STS) | 32 | 0.5 |
-| compute (FFMA+F2F) | 1552 | 24.25 |
-| pred/addr tax (IADD/LEA/SHFI/IMAD/ISETP/BRANCH) | ~181 | ~2.8 |
+| family | SIMT ops | ops_per_N | SIMD ops | ops_per_N |
+|--------|---------:|----------:|---------:|----------:|
+| load | 528 (LDS) | 8.25 | 544 (VLDS+VLDI) | 8.50 |
+| store | 32 (STS) | 0.50 | 32 (VSTI+VSTS) | 0.50 |
+| compute | 1552 (FFMA+F2F) | **24.25** | 1024 (VMUL+VADD) | **16.00** |
+| pred/addr tax | ~181 (IADD/LEA/SHFI/IMAD/ISETP/BRANCH) | ~2.8 | ~830 (SMOVI/SMOVK/MOV_IMM/INSERT/ADD/…) | ~13.0 |
 
-Bridge is not concluded until the SIMD side is harvested; do not quote a pred/meas ratio until then.
+Bridge (pred el/cyc ≈ IPC_body × N/ops_per_N): SIMT pred **0.276 × 32/24.25 = 0.364** vs measured 0.2355 (~65%); SIMD m32 split pred **0.365 × 32/16.0 = 0.730** vs measured 0.317 (~43%). The DSL computes the MAC in **16.0 ops/N vs the SIMT 24.25** (VL=64 vector ops, no F2F conversion) but incurs **~4.6× the scalar/setup tax** (13.0 vs 2.8 ops/N) — most of it `RV_SMOVI`/`RV_SMOVK` register-setup moves (the `RV_SMOVI` burst issues at ~0 busy cycles, i.e. largely hidden), the rest the A-vload-per-K index math the SIMT warp amortises into shared lanes. Bridge is a shape estimate, not a wall.
 
 ---
 
@@ -177,14 +205,14 @@ Bridge is not concluded until the SIMD side is harvested; do not quote a pred/me
 
 | arm | el/cyc | status |
 |-----|-------:|--------|
-| SIMD PTO-DSL best (sv3d) | (historical) wall 2.16× / VF 11.1× over simt (m24) | pinned Oct-15; fresh VF MISSING |
+| SIMD PTO-DSL best (sv3d m24 keep) | **1.864** | fresh, PASS |
 | SIMT Ascend default | **0.2355** (m32 keep) | fresh, PASS |
 | SIMT SoftLib | — | deferred |
 
-- **SIMD ÷ SIMT (wall)** = 3.14 / 6.79 = **0.46×** (SIMD faster) for m24 keep; **6.88 / 7.79 = 0.88×** for m32 split (historical pin).
-- **Simt VF ÷ DSL VF = 11.1×** (m24) / **1.61×** (m32 split) (historical pin).
-- SIMT default is LDS-latency-bound at ~11.8 % of its 2.0 el/cyc FFMA roof; the split arm is a further −6 % (chunk-loop + membar tax) with no MAC savings, so `keep` is the SIMT SoT for this shape.
+- **Fresh both-arm VF ratio (simt VF ÷ DSL VF):** m24 keep **8.17×** (6729/824); m32 keep **0.54×** (DSL slower — spill); m32 split_cm16 **1.43×** (9277/6469). The Oct-15 pin (11.1× / 1.61×) is **superseded**: the fresh SIMT lowering on cann_91b3 is much faster than the old 6.79 µs pin, and the m32-keep DSL arm now reveals the register cliff the pin never covered.
+- **The headline is the SIMD register cliff, not a flat DSL win.** `keep` is the SIMT SoT (0.2355) but for the DSL it only wins while `Acc` fits the vector RF: m24 keep 1.864 (93% of its 2.0 roof), m32 keep **collapses to 0.126** on a 32-vreg spill (156 `RV_SMEM_BAR`), and only `split_cm16` (16 vregs/chunk) recovers the M=32 shape to 0.317.
+- SIMT default is LDS-latency-bound at ~11.8 % of its 2.0 el/cyc FFMA roof; the split arm is a further −6 % (chunk-loop + membar tax) with no MAC savings, so `keep` remains the SIMT SoT for this shape.
 
-The headline is the **reload-heavy SIMT default's low el/cyc** and the **SIMD vreg keep + vload** advantage: the VL-resident SIMD body avoids the per-thread LDS/F2F address-math and reload latency that dominate the SimtVF lowering.
+The reusable lesson is the **register-file boundary as the schedule lemma**: for a partial-sum `Acc[M]` held in VREGs, keep is optimal only while M ≤ the RF width (~24 fp32 VL-vregs here); past it, chunking to CM ≤ RF-width (split) is mandatory, and the spilled keep is worse than the SIMT baseline it was meant to beat.
 
-*SIMD arm fresh SIMD el/cyc + PR9 overlay remain MISSING (ptodsl env); SIMT SoftLib deferred. See `EXPLORATION_TRACE.md`.*
+*SIMT SoftLib deferred (per VERDICT). See `EXPLORATION_TRACE.md`.*
