@@ -44,7 +44,7 @@ INT_MAX = np.iinfo(np.int32).max
 
 
 def build_sv9v(num_experts: int, num_topk: int, lanes: int, arm: str):
-    import tilelang.language as T
+    import tilelang.ascend.language as T
 
     if arm == "remat_scores":
 
@@ -62,8 +62,8 @@ def build_sv9v(num_experts: int, num_topk: int, lanes: int, arm: str):
                     idxs = T.alloc_shared((num_experts,), "int32")
                     idx_cand = T.alloc_shared((num_experts,), "int32")
                     # 1-elem reduce scratch: fragment (reduce API)
-                    amax = T.alloc_fragment((1,), "float32")
-                    best = T.alloc_fragment((1,), "int32")
+                    amax = T.alloc_shared((1,), "float32")
+                    best = T.alloc_shared((1,), "int32")
                     for i in T.Parallel(num_experts):
                         idxs[i] = i
                     for k in T.serial(num_topk):
@@ -99,8 +99,8 @@ def build_sv9v(num_experts: int, num_topk: int, lanes: int, arm: str):
                     scores = T.alloc_shared((num_experts,), "float32")
                     # NO idxs KeepLive buffer — remat index at use
                     idx_cand = T.alloc_shared((num_experts,), "int32")
-                    amax = T.alloc_fragment((1,), "float32")
-                    best = T.alloc_fragment((1,), "int32")
+                    amax = T.alloc_shared((1,), "float32")
+                    best = T.alloc_shared((1,), "int32")
                     for i in T.Parallel(num_experts):
                         scores[i] = s[i]
                     for k in T.serial(num_topk):
@@ -134,8 +134,8 @@ def build_sv9v(num_experts: int, num_topk: int, lanes: int, arm: str):
                 scores = T.alloc_shared((num_experts,), "float32")
                 idxs = T.alloc_shared((num_experts,), "int32")
                 idx_cand = T.alloc_shared((num_experts,), "int32")
-                amax = T.alloc_fragment((1,), "float32")
-                best = T.alloc_fragment((1,), "int32")
+                amax = T.alloc_shared((1,), "float32")
+                best = T.alloc_shared((1,), "int32")
                 for i in T.Parallel(num_experts):
                     scores[i] = s[i]
                     idxs[i] = i

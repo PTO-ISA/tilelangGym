@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="760" viewBox="0 0 1360 760" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+<rect width="1360" height="760" fill="#ffffff"/>
+<rect x="150" y="100.0" width="1150" height="515.6" fill="#3A9188" opacity="0.06"/>
+<rect x="150" y="615.6" width="1150" height="34.4" fill="#E8833A" opacity="0.08"/>
+<text x="136" y="620.6" text-anchor="end" font-size="15" fill="#6B7280">1</text>
+<line x1="150" y1="529.7" x2="1300" y2="529.7" stroke="#E5E7EB" stroke-width="1"/>
+<text x="136" y="534.7" text-anchor="end" font-size="15" fill="#6B7280">1.5</text>
+<line x1="150" y1="443.8" x2="1300" y2="443.8" stroke="#E5E7EB" stroke-width="1"/>
+<text x="136" y="448.8" text-anchor="end" font-size="15" fill="#6B7280">2</text>
+<line x1="150" y1="357.8" x2="1300" y2="357.8" stroke="#E5E7EB" stroke-width="1"/>
+<text x="136" y="362.8" text-anchor="end" font-size="15" fill="#6B7280">2.5</text>
+<line x1="150" y1="271.9" x2="1300" y2="271.9" stroke="#E5E7EB" stroke-width="1"/>
+<text x="136" y="276.9" text-anchor="end" font-size="15" fill="#6B7280">3</text>
+<line x1="150" y1="185.9" x2="1300" y2="185.9" stroke="#E5E7EB" stroke-width="1"/>
+<text x="136" y="190.9" text-anchor="end" font-size="15" fill="#6B7280">3.5</text>
+<line x1="150" y1="100.0" x2="1300" y2="100.0" stroke="#E5E7EB" stroke-width="1"/>
+<text x="136" y="105.0" text-anchor="end" font-size="15" fill="#6B7280">4</text>
+<line x1="150" y1="615.6" x2="1300" y2="615.6" stroke="#6B7280" stroke-width="1.5" stroke-dasharray="7 5"/>
+<line x1="150" y1="650.0" x2="1300" y2="650.0" stroke="#9CA3AF" stroke-width="1.5"/>
+<line x1="293.8" y1="650.0" x2="293.8" y2="658.0" stroke="#9CA3AF" stroke-width="1.5"/>
+<text x="293.8" y="684.0" text-anchor="middle" font-size="16" fill="#374151">256</text>
+<line x1="581.2" y1="650.0" x2="581.2" y2="658.0" stroke="#9CA3AF" stroke-width="1.5"/>
+<text x="581.2" y="684.0" text-anchor="middle" font-size="16" fill="#374151">512</text>
+<line x1="868.8" y1="650.0" x2="868.8" y2="658.0" stroke="#9CA3AF" stroke-width="1.5"/>
+<text x="868.8" y="684.0" text-anchor="middle" font-size="16" fill="#374151">1024</text>
+<line x1="1156.2" y1="650.0" x2="1156.2" y2="658.0" stroke="#9CA3AF" stroke-width="1.5"/>
+<text x="1156.2" y="684.0" text-anchor="middle" font-size="16" fill="#374151">2048</text>
+<text x="725.0" y="728.0" text-anchor="middle" font-size="16" fill="#374151">E</text>
+<text x="1284" y="130.0" text-anchor="end" font-size="15" font-weight="600" fill="#2F7D6B">SIMD better</text>
+<text x="1284" y="641.6" text-anchor="end" font-size="15" font-weight="600" fill="#B4571F">SIMT better</text>
+<polyline points="293.8,454.3 581.2,372.3 868.8,524.6 1156.2,492.5" fill="none" stroke="#2E6FAF" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="293.8" cy="454.3" r="7.5" fill="#ffffff" stroke="#2E6FAF" stroke-width="3"><title>K=8 (one line, kept schedules)  E=256  ratio 1.938  (SIMT 1103 / SIMD 569)</title></circle>
+<text x="293.8" y="438.3" text-anchor="middle" font-size="16" font-weight="700" fill="#2E6FAF">1.94</text>
+<circle cx="581.2" cy="372.3" r="7.5" fill="#ffffff" stroke="#2E6FAF" stroke-width="3"><title>K=8 (one line, kept schedules)  E=512  ratio 2.416  (SIMT 1696 / SIMD 702)</title></circle>
+<text x="581.2" y="356.3" text-anchor="middle" font-size="16" font-weight="700" fill="#2E6FAF">2.42</text>
+<circle cx="868.8" cy="524.6" r="7.5" fill="#ffffff" stroke="#2E6FAF" stroke-width="3"><title>K=8 (one line, kept schedules)  E=1024  ratio 1.530  (SIMT 3313 / SIMD 2166)</title></circle>
+<text x="868.8" y="508.6" text-anchor="middle" font-size="16" font-weight="700" fill="#2E6FAF">1.53</text>
+<circle cx="1156.2" cy="492.5" r="7.5" fill="#ffffff" stroke="#2E6FAF" stroke-width="3"><title>K=8 (one line, kept schedules)  E=2048  ratio 1.717  (SIMT 6286 / SIMD 3662)</title></circle>
+<text x="1156.2" y="476.5" text-anchor="middle" font-size="16" font-weight="700" fill="#2E6FAF">1.72</text>
+<line x1="870" y1="52" x2="914" y2="52" stroke="#2E6FAF" stroke-width="3.5"/>
+<circle cx="892" cy="52" r="6.5" fill="#ffffff" stroke="#2E6FAF" stroke-width="2.6"/>
+<text x="926" y="58" font-size="16" fill="#111827">K=8 (one line, kept schedules)</text>
+<text x="150" y="46" font-size="22" font-weight="700" fill="#111827">SV9 TopK: SIMT/SIMD VF ratio across E (K=8)</text>
+</svg>

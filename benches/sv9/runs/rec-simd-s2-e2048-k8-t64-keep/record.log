@@ -1,0 +1,181 @@
+
+███╗   ██╗██████╗ ██╗   ██╗    ███████╗██╗███╗   ███╗    
+████╗  ██║██╔══██╗██║   ██║    ██╔════╝██║████╗ ████║    
+██╔██╗ ██║██████╔╝██║   ██║    ███████╗██║██╔████╔██║    
+██║╚██╗██║██╔═══╝ ██║   ██║    ╚════██║██║██║╚██╔╝██║    
+██║ ╚████║██║     ╚██████╔╝    ███████║██║██║ ╚═╝ ██║    
+╚═╝  ╚═══╝╚═╝      ╚═════╝     ╚══════╝╚═╝╚═╝     ╚═╝    
+                                                        
+    Join the conversation and help shape the future.
+    └─ https://gitcode.com/org/cann/discussions/50
+
+Notice: The cannsim command will be discontinued soon. Please use npusim instead.
+
+
+===============================================================================
+    AscendC Kernel Simulation Tool  -  Start (2026-12-11 17:02:23 +0800)
+===============================================================================
+[1/3] Preflight                OK  USER_APP=sv9w_s2_e.py SoC=Ascend950 cores=0
+[2/3] Paths resolved           OK
+[3/3] Simulation
+[2026-12-11 09:02:24] [INFO] Runtime dirs ready: log, log/ub_log, run_log under /mnt/fluxdata/onasismelchiorjeyakumar/workspace/pto-analysis/Tilelang/ST/ST-Analysis/SV9.SkillsTest/runs/rec-simd-s2-e2048-k8-t64-keep/npusim
+[2026-12-11 09:02:24] [INFO] log_ca under /mnt/fluxdata/onasismelchiorjeyakumar/workspace/pto-analysis/Tilelang/ST/ST-Analysis/SV9.SkillsTest/runs/rec-simd-s2-e2048-k8-t64-keep/npusim/npusim_20261211170224_sv9w_s2_e.py/record
+
+Reference benchmarks (lab baseline · 64c@2.8GHz · for reference only)
+[NOTE] CAMODEL runs on CPU — slower than real hardware
+[NOTE] CPU > 16 cores · Memory > 32GB
+
++--------------+-----------------------+----------------------------------+-----------------+
+|Operator type | Case name             | Parameters                       | Simulation time |
++--------------+-----------------------+----------------------------------+-----------------+
+|CV MIX        | FA                    | query, key, value shape: {256, 1 | 93.6s           |
+|              |                       | 128}                             |                 |
+|CV MIX        | FAG                   | query, key, value shape: {256, 1 | 130.0s          |
+|              |                       | 128}                             |                 |
+|CV MIX        | IFA                   | query shape:{1, 2, 1, 16}, key   | 63.0s           |
+|              |                       | value shape: {1, 2, 2, 16}       |                 |
+|CV MIX        | PFA                   | query shape:{1, 2, 1, 16}, key   | 58.4s           |
+|              |                       | value shape: {1, 2, 2, 16}       |                 |
+|CUBE          | Matmul(Non-Quantized) | M*N, N*K, M=16, N=32, K=16       | 30.7s           |
+|CUBE          | Matmul A8W8           | M*N, N*K, M=16, N=16, K=16       | 32.7s           |
+|CUBE          | Matmul A16W8          | M*N, N*K, M=16, N=32, K=16       | 40.9s           |
+|VECTOR        | Softmax(Regbase)      | batch_size:4, feature_dim:2      | 24.5s           |
++--------------+-----------------------+----------------------------------+-----------------+
+
+  What will run
+   cwd             /mnt/fluxdata/onasismelchiorjeyakumar/workspace/pto-analysis/Tilelang/ST/ST-Analysis/SV9.SkillsTest/runs/rec-simd-s2-e2048-k8-t64-keep/npusim
+   cmd             bash -c '/home/onasismelchiorjeyakumar/workspace/simd_exploration/tilelang/.venv/bin/python /mnt/fluxdata/onasismelchiorjeyakumar/workspace/pto-analysis/Tilelang/ST/ST-Analysis/SV9.SkillsTest/sv9w_s2_e.py 2048 8'
+   soc             Ascend950
+   python-env      /usr/bin/python3
+   launch-kind     command
+   core-id         0
+[2026-12-11 09:02:24] [INFO] (cores=0, ai_cores=32)
+
+[npusim 00:00.6] [user] » Loading tilelang libs from dev root: /mnt/fluxdata/onasismelchiorjeyakumar/workspace/simd_exploration/tilelang/build
+[npusim 00:03.2] [phase] phase → driver init
+[npusim 00:03.2] [user] » soc version: Ascend950PR
+[npusim 00:03.2] [user] » [camodel_config] Using config from SO dir: /mnt/fluxdata/Ascend/cann_92b2/cann-9.2.0-beta.2/tools/simulator/Ascend950PR_9589/camodel/camodel_v100.json
+[npusim 00:03.2] [user] » [camodel_config] Alias: sysconf -> soc_mp.cfg
+[npusim 00:03.2] [user] » [camodel_config] Loaded config from: /mnt/fluxdata/Ascend/cann_92b2/cann-9.2.0-beta.2/tools/simulator/Ascend950PR_9589/camodel/camodel_v100.json (1 sections)
+[npusim 00:03.2] [user] » [camodel_config] Override esl_top_thread_cnt = 32 (in soc_mp.cfg)
+[npusim 00:05.7] [phase] phase → loading model files
+[npusim 00:05.7] [info] ddr: lpddr5 1900 Mbps, 1 Channels, 1 Ranks, Gbuf false, IECC false
+[npusim 00:06.7] [phase] phase → core init (die 0)
+[npusim 00:06.8] [phase] phase → stars scheduler config
+[npusim 00:07.7] [phase] phase → core build (die 0)
+[npusim 00:08.1] [phase] phase → smmu page build
+[npusim 00:08.1] [info] smmu page build done
+[npusim 00:10.4] [phase] phase → sim start
+[npusim 00:10.4] [info] die 0 created
+[npusim 00:15.4] [info] smmu page build done
+[npusim 00:17.6] [info] die 1 created
+[npusim 00:18.7] [info] die 2 created
+[npusim 00:19.7] [info] die 3 created
+[npusim 00:19.7] [phase] phase → SoC ready, awaiting tasks
+[npusim 00:20.8] [info] hardware sim finished: 10.39s (die 0)
+[npusim 00:21.0] [info] hardware sim finished: 2.33s (die 1)
+[npusim 00:21.0] [info] hardware sim finished: 3.37s (die 2)
+[npusim 00:28.9] [user] » Parallel Simulation: All threads are joined.
+[npusim 00:28.9] [phase] phase → model stopped
+[npusim 00:30.2] [heartbeat] signal=alive + recent logs phase=shutdown pgid=2146533 processes=1 threads=23 cpu_cores=1.0 resident=7.03G log_lines=211
+[npusim 00:31.6] [user] » Traceback (most recent call last):
+[npusim 00:31.6] [user] » 2026-12-11 17:02:44  [TileLang:tilelang.jit.kernel:INFO] (kernel.py:142): TileLang begins to compile kernel `sv9w_s2_main` with `out_idx=-1`
+[npusim 00:31.6] [user] » File "/mnt/fluxdata/onasismelchiorjeyakumar/workspace/pto-analysis/Tilelang/ST/ST-Analysis/SV9.SkillsTest/sv9w_s2_e.py", line 153, in <module>
+[npusim 00:31.6] [user] » raise SystemExit(main())
+[npusim 00:31.6] [user] » ^^^^^^
+[npusim 00:31.6] [user] » File "/mnt/fluxdata/onasismelchiorjeyakumar/workspace/pto-analysis/Tilelang/ST/ST-Analysis/SV9.SkillsTest/sv9w_s2_e.py", line 147, in main
+[npusim 00:31.6] [user] » so = check_tilelang(prim, [a], golden, target="pto", run_dir=run_dir, tag=tag, atol=0, rtol=0)
+[npusim 00:31.6] [user] » ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[npusim 00:31.6] [user] » File "/mnt/fluxdata/onasismelchiorjeyakumar/workspace/pto-analysis/Tilelang/ST/common_pto_harness.py", line 228, in check_tilelang
+[npusim 00:31.6] [user] » compiled = _compile(prim, target=target, execution_backend=execution_backend)
+[npusim 00:31.6] [user] » ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[npusim 00:31.6] [user] » File "/mnt/fluxdata/onasismelchiorjeyakumar/workspace/pto-analysis/Tilelang/ST/common_pto_harness.py", line 142, in _compile
+[npusim 00:31.6] [user] » return tilelang.compile(
+[npusim 00:31.6] [user] » ^^^^^^^^^^^^^^^^^
+[npusim 00:31.6] [user] » File "/mnt/fluxdata/onasismelchiorjeyakumar/workspace/simd_exploration/tilelang/tilelang/jit/__init__.py", line 168, in compile
+[npusim 00:31.6] [user] » return cached(
+[npusim 00:31.6] [user] » ^^^^^^^
+[npusim 00:31.6] [user] » File "/mnt/fluxdata/onasismelchiorjeyakumar/workspace/simd_exploration/tilelang/tilelang/cache/__init__.py", line 102, in cached
+[npusim 00:31.6] [user] » return cache.cached(
+[npusim 00:31.6] [user] » ^^^^^^^^^^^^^
+[npusim 00:31.6] [user] » File "/mnt/fluxdata/onasismelchiorjeyakumar/workspace/simd_exploration/tilelang/tilelang/cache/kernel_cache.py", line 351, in cached
+[npusim 00:31.6] [user] » return JITKernel(
+[npusim 00:31.6] [user] » ^^^^^^^^^^
+[npusim 00:31.6] [user] » File "/mnt/fluxdata/onasismelchiorjeyakumar/workspace/simd_exploration/tilelang/tilelang/jit/kernel.py", line 145, in __init__
+[npusim 00:31.6] [user] » adapter = self._compile_and_create_adapter(func, out_idx)
+[npusim 00:31.6] [user] » ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[npusim 00:31.6] [user] » File "/mnt/fluxdata/onasismelchiorjeyakumar/workspace/simd_exploration/tilelang/tilelang/jit/kernel.py", line 286, in _compile_and_create_adapter
+[npusim 00:31.6] [user] » adapter = self._create_adapter_from_artifact(
+[npusim 00:31.6] [user] » ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[npusim 00:31.6] [user] » File "/mnt/fluxdata/onasismelchiorjeyakumar/workspace/simd_exploration/tilelang/tilelang/jit/kernel.py", line 434, in _create_adapter_from_artifact
+[npusim 00:31.6] [user] » adapter = create_adapter(
+[npusim 00:31.6] [user] » ^^^^^^^^^^^^^^^
+[npusim 00:31.6] [user] » File "/mnt/fluxdata/onasismelchiorjeyakumar/workspace/simd_exploration/tilelang/tilelang/jit/kernel.py", line 347, in create_adapter
+[npusim 00:31.6] [user] » return adapter_cls(**kwargs)
+[npusim 00:31.6] [user] » ^^^^^^^^^^^^^^^^^^^^^
+[npusim 00:31.6] [user] » File "/mnt/fluxdata/onasismelchiorjeyakumar/workspace/simd_exploration/tilelang/tilelang/jit/adapter/pto/adapter.py", line 106, in __init__
+[npusim 00:31.6] [user] » self.lib_generator.compile_lib()
+[npusim 00:31.6] [user] » File "/mnt/fluxdata/onasismelchiorjeyakumar/workspace/simd_exploration/tilelang/tilelang/jit/adapter/pto/libgen.py", line 40, in compile_lib
+[npusim 00:31.6] [user] » self._compile_pto_lib()
+[npusim 00:31.6] [user] » File "/mnt/fluxdata/onasismelchiorjeyakumar/workspace/simd_exploration/tilelang/tilelang/jit/adapter/pto/libgen.py", line 73, in _compile_pto_lib
+[npusim 00:31.6] [user] » run_ptoas(pto_path, fatobj_path, pto_arch, pto_flags, self.verbose)
+[npusim 00:31.6] [user] » File "/mnt/fluxdata/onasismelchiorjeyakumar/workspace/simd_exploration/tilelang/tilelang/contrib/pto_toolchain.py", line 127, in run_ptoas
+[npusim 00:31.6] [user] » raise RuntimeError(f"PTO lowering failed.\nCommand: {' '.join(command)}\nstderr:\n{result.stderr}\nstdout:\n{result.stdout}")
+[npusim 00:31.6] [user] » RuntimeError: PTO lowering failed.
+[npusim 00:31.6] [user] » Command: ptoas --pto-arch=a5 --pto-backend=vpto /tmp/tmp0lqayijq/kernel.pto -o /tmp/tmp0lqayijq/kernel.fatobj.o
+[npusim 00:31.6] [user] » stderr:
+[npusim 00:31.6] [warn] Warning: PTO_ISA_PATH/PTO_ISA_ROOT is not set; C++ device object emission may fail to include pto/pto-inst.hpp.
+[npusim 00:31.6] [warn] Warning: Bisheng scheduler auto: on compilation failed; retrying off.
+[npusim 00:31.6] [user] » Error: Bisheng scheduler auto: both on and off compilation failed.
+[npusim 00:31.6] [user] » Bisheng off compilation diagnostics:
+[npusim 00:31.6] [user] » Error: device LLVM compilation failed
+[npusim 00:31.6] [user] » Command: /mnt/fluxdata/Ascend/cann_92b2/cann-9.2.0-beta.2/bin/bisheng --cce-aicore-arch=dav-c310-vec --cce-aicore-only -O2 --cce-generic-addrspace=off -cce-bitc
+[npusim 00:31.6] [user] » fatal error: error in backend: The total stack object size (21536) exceeded vf stack size (6144). The spilled objects are:
+[npusim 00:31.6] [user] » arguments size:	0
+[npusim 00:31.6] [user] » Aux-Scalars:	0
+[npusim 00:31.6] [user] » Predicates:	0
+[npusim 00:31.6] [user] » Vector Slots:	84
+[npusim 00:31.6] [user] » Total Spilled Byte Size:	21536
+[npusim 00:31.6] [user] » bisheng: error: clang frontend command failed with exit code 70 (use -v to see invocation)
+[npusim 00:31.6] [user] » 2026-08-18T19:12:48+08:00 clang version 15.0.5 (clang-5c68a1cb1231 flang-5c68a1cb1231)
+[npusim 00:31.6] [user] » Target: aarch64-unknown-linux-gnu
+[npusim 00:31.6] [user] » Thread model: posix
+[npusim 00:31.6] [user] » InstalledDir: /mnt/fluxdata/Ascend/cann_92b2/cann-9.2.0-beta.2/bin
+[npusim 00:31.6] [user] » Bisheng on compilation diagnostics:
+[npusim 00:31.6] [user] » Error: device LLVM compilation failed
+[npusim 00:31.6] [user] » Command: /mnt/fluxdata/Ascend/cann_92b2/cann-9.2.0-beta.2/bin/bisheng --cce-aicore-arch=dav-c310-vec --cce-aicore-only -O2 --cce-generic-addrspace=off -cce-bitc
+[npusim 00:31.6] [user] » fatal error: error in backend: The total stack object size (18976) exceeded vf stack size (6144). The spilled objects are:
+[npusim 00:31.6] [user] » arguments size:	0
+[npusim 00:31.6] [user] » Aux-Scalars:	0
+[npusim 00:31.6] [user] » Predicates:	0
+[npusim 00:31.6] [user] » Vector Slots:	74
+[npusim 00:31.6] [user] » Total Spilled Byte Size:	18976
+[npusim 00:31.6] [user] » bisheng: error: clang frontend command failed with exit code 70 (use -v to see invocation)
+[npusim 00:31.6] [user] » 2026-08-18T19:12:48+08:00 clang version 15.0.5 (clang-5c68a1cb1231 flang-5c68a1cb1231)
+[npusim 00:31.6] [user] » Target: aarch64-unknown-linux-gnu
+[npusim 00:31.6] [user] » Thread model: posix
+[npusim 00:31.6] [user] » InstalledDir: /mnt/fluxdata/Ascend/cann_92b2/cann-9.2.0-beta.2/bin
+[npusim 00:31.6] [user] » stdout:
+[2026-12-11 09:02:57] [ERROR] USER_APP failed after 32.77s (exit=1)
+────────────────────────────────────────────────────────────────────────
+Simulation FAILED  ·  run time 32.8s  ·  exit 1  ·  hardware sim 10.39s / 2.33s / 3.37s
+
+Artifacts
+  archive   /mnt/fluxdata/onasismelchiorjeyakumar/workspace/pto-analysis/Tilelang/ST/ST-Analysis/SV9.SkillsTest/runs/rec-simd-s2-e2048-k8-t64-keep/npusim/npusim_20261211170224_sv9w_s2_e.py
+  log       /mnt/fluxdata/onasismelchiorjeyakumar/workspace/pto-analysis/Tilelang/ST/ST-Analysis/SV9.SkillsTest/runs/rec-simd-s2-e2048-k8-t64-keep/npusim/npusim_20261211170224_sv9w_s2_e.py/npusim.log
+
+Warnings (2 unique / 2 total)
+  x1    Warning: PTO_ISA_PATH/PTO_ISA_ROOT is not set; C++ device object emission may fail to include pto...
+  x1    Warning: Bisheng scheduler auto: on compilation failed; retrying off.
+
+Last log lines
+  
+  bisheng: error: clang frontend command failed with exit code 70 (use -v to see invocation)
+  2026-08-18T19:12:48+08:00 clang version 15.0.5 (clang-5c68a1cb1231 flang-5c68a1cb1231)
+  Target: aarch64-unknown-linux-gnu
+  Thread model: posix
+  InstalledDir: /mnt/fluxdata/Ascend/cann_92b2/cann-9.2.0-beta.2/bin
+  
+  
+  stdout:
+────────────────────────────────────────────────────────────────────────

@@ -32,7 +32,7 @@ from common_asc_harness import NEG, INT_MAX, boot, compile_prim, set_out  # noqa
 
 
 def build_sv9(num_experts: int, num_topk: int, threads: int, arm: str):
-    import tilelang.language as T
+    import tilelang.ascend.language as T
 
     if arm == "remat_scores":
 

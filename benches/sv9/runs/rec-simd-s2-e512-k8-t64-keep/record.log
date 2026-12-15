@@ -1,0 +1,119 @@
+
+███╗   ██╗██████╗ ██╗   ██╗    ███████╗██╗███╗   ███╗    
+████╗  ██║██╔══██╗██║   ██║    ██╔════╝██║████╗ ████║    
+██╔██╗ ██║██████╔╝██║   ██║    ███████╗██║██╔████╔██║    
+██║╚██╗██║██╔═══╝ ██║   ██║    ╚════██║██║██║╚██╔╝██║    
+██║ ╚████║██║     ╚██████╔╝    ███████║██║██║ ╚═╝ ██║    
+╚═╝  ╚═══╝╚═╝      ╚═════╝     ╚══════╝╚═╝╚═╝     ╚═╝    
+                                                        
+    Join the conversation and help shape the future.
+    └─ https://gitcode.com/org/cann/discussions/50
+
+Notice: The cannsim command will be discontinued soon. Please use npusim instead.
+
+
+===============================================================================
+    AscendC Kernel Simulation Tool  -  Start (2026-12-11 17:00:41 +0800)
+===============================================================================
+[1/3] Preflight                OK  USER_APP=sv9w_s2_e.py SoC=Ascend950 cores=0
+[2/3] Paths resolved           OK
+[3/3] Simulation
+[2026-12-11 09:00:42] [INFO] Runtime dirs ready: log, log/ub_log, run_log under /mnt/fluxdata/onasismelchiorjeyakumar/workspace/pto-analysis/Tilelang/ST/ST-Analysis/SV9.SkillsTest/runs/rec-simd-s2-e512-k8-t64-keep/npusim
+[2026-12-11 09:00:42] [INFO] log_ca under /mnt/fluxdata/onasismelchiorjeyakumar/workspace/pto-analysis/Tilelang/ST/ST-Analysis/SV9.SkillsTest/runs/rec-simd-s2-e512-k8-t64-keep/npusim/npusim_20261211170042_sv9w_s2_e.py/record
+
+Reference benchmarks (lab baseline · 64c@2.8GHz · for reference only)
+[NOTE] CAMODEL runs on CPU — slower than real hardware
+[NOTE] CPU > 16 cores · Memory > 32GB
+
++--------------+-----------------------+----------------------------------+-----------------+
+|Operator type | Case name             | Parameters                       | Simulation time |
++--------------+-----------------------+----------------------------------+-----------------+
+|CV MIX        | FA                    | query, key, value shape: {256, 1 | 93.6s           |
+|              |                       | 128}                             |                 |
+|CV MIX        | FAG                   | query, key, value shape: {256, 1 | 130.0s          |
+|              |                       | 128}                             |                 |
+|CV MIX        | IFA                   | query shape:{1, 2, 1, 16}, key   | 63.0s           |
+|              |                       | value shape: {1, 2, 2, 16}       |                 |
+|CV MIX        | PFA                   | query shape:{1, 2, 1, 16}, key   | 58.4s           |
+|              |                       | value shape: {1, 2, 2, 16}       |                 |
+|CUBE          | Matmul(Non-Quantized) | M*N, N*K, M=16, N=32, K=16       | 30.7s           |
+|CUBE          | Matmul A8W8           | M*N, N*K, M=16, N=16, K=16       | 32.7s           |
+|CUBE          | Matmul A16W8          | M*N, N*K, M=16, N=32, K=16       | 40.9s           |
+|VECTOR        | Softmax(Regbase)      | batch_size:4, feature_dim:2      | 24.5s           |
++--------------+-----------------------+----------------------------------+-----------------+
+
+  What will run
+   cwd             /mnt/fluxdata/onasismelchiorjeyakumar/workspace/pto-analysis/Tilelang/ST/ST-Analysis/SV9.SkillsTest/runs/rec-simd-s2-e512-k8-t64-keep/npusim
+   cmd             bash -c '/home/onasismelchiorjeyakumar/workspace/simd_exploration/tilelang/.venv/bin/python /mnt/fluxdata/onasismelchiorjeyakumar/workspace/pto-analysis/Tilelang/ST/ST-Analysis/SV9.SkillsTest/sv9w_s2_e.py 512 8'
+   soc             Ascend950
+   python-env      /usr/bin/python3
+   launch-kind     command
+   core-id         0
+[2026-12-11 09:00:42] [INFO] (cores=0, ai_cores=32)
+
+[npusim 00:00.5] [user] » Loading tilelang libs from dev root: /mnt/fluxdata/onasismelchiorjeyakumar/workspace/simd_exploration/tilelang/build
+[npusim 00:02.8] [phase] phase → driver init
+[npusim 00:02.8] [user] » soc version: Ascend950PR
+[npusim 00:02.8] [user] » [camodel_config] Using config from SO dir: /mnt/fluxdata/Ascend/cann_92b2/cann-9.2.0-beta.2/tools/simulator/Ascend950PR_9589/camodel/camodel_v100.json
+[npusim 00:02.8] [user] » [camodel_config] Alias: sysconf -> soc_mp.cfg
+[npusim 00:02.8] [user] » [camodel_config] Loaded config from: /mnt/fluxdata/Ascend/cann_92b2/cann-9.2.0-beta.2/tools/simulator/Ascend950PR_9589/camodel/camodel_v100.json (1 sections)
+[npusim 00:02.8] [user] » [camodel_config] Override esl_top_thread_cnt = 32 (in soc_mp.cfg)
+[npusim 00:05.3] [phase] phase → loading model files
+[npusim 00:05.4] [info] ddr: lpddr5 1900 Mbps, 1 Channels, 1 Ranks, Gbuf false, IECC false
+[npusim 00:06.4] [phase] phase → core init (die 0)
+[npusim 00:06.4] [phase] phase → stars scheduler config
+[npusim 00:07.3] [phase] phase → core build (die 0)
+[npusim 00:07.8] [phase] phase → smmu page build
+[npusim 00:07.8] [info] smmu page build done
+[npusim 00:10.0] [phase] phase → sim start
+[npusim 00:10.0] [info] die 0 created
+[npusim 00:15.0] [info] smmu page build done
+[npusim 00:17.2] [info] die 1 created
+[npusim 00:18.3] [info] die 2 created
+[npusim 00:19.3] [info] die 3 created
+[npusim 00:19.3] [phase] phase → SoC ready, awaiting tasks
+[npusim 00:20.4] [info] hardware sim finished: 10.41s (die 0)
+[npusim 00:20.7] [info] hardware sim finished: 2.39s (die 1)
+[npusim 00:20.7] [info] hardware sim finished: 3.43s (die 2)
+[npusim 00:30.1] [heartbeat] signal=alive + host busy phase=soc_ready pgid=2145080 processes=3 threads=69 cpu_cores=12.0 resident=7.31G log_lines=209
+[npusim 00:33.1] [phase] phase → task dispatching
+[npusim 00:41.0] [user] » [ERROR] rvec_dec.cc:1054 check_addr_aligned ISA: RV_VSTI, PC: 0x9000d0d898 Address 0x00000804 is not aligned to 32 bytes
+[npusim 00:41.0] [user] » Assertion failed: rvec_dec.cc:1058 check_addr_aligned
+[npusim 00:41.0] [user] » ISA: RV_VSTI, PC :0x9000d0d898 Address 0x00000804 is not aligned to 32 bytes
+[npusim 00:41.0] [user] » [ERROR] rvec_dec.cc:1054 check_addr_aligned ISA: RV_VSTI, PC: 0x9000d0d89c Address 0x00000808 is not aligned to 32 bytes
+[npusim 00:41.0] [user] » Assertion failed: rvec_dec.cc:1058 check_addr_aligned
+[npusim 00:41.0] [user] » ISA: RV_VSTI, PC :0x9000d0d89c Address 0x00000808 is not aligned to 32 bytes
+[npusim 00:41.0] [user] » [ERROR] rvec_dec.cc:1054 check_addr_aligned ISA: RV_VSTI, PC: 0x9000d0d8a0 Address 0x0000080C is not aligned to 32 bytes
+[npusim 00:41.0] [user] » Assertion failed: rvec_dec.cc:1058 check_addr_aligned
+[npusim 00:41.0] [user] » ISA: RV_VSTI, PC :0x9000d0d8a0 Address 0x0000080C is not aligned to 32 bytes
+[npusim 00:41.0] [user] » [ERROR] rvec_dec.cc:1054 check_addr_aligned ISA: RV_VSTI, PC: 0x9000d0d8a4 Address 0x00000810 is not aligned to 32 bytes
+[npusim 00:41.0] [user] » Assertion failed: rvec_dec.cc:1058 check_addr_aligned
+[npusim 00:41.0] [user] » ISA: RV_VSTI, PC :0x9000d0d8a4 Address 0x00000810 is not aligned to 32 bytes
+[npusim 00:41.0] [user] » [ERROR] rvec_dec.cc:1054 check_addr_aligned ISA: RV_VSTI, PC: 0x9000d0d8a8 Address 0x00000814 is not aligned to 32 bytes
+[npusim 00:41.0] [user] » Assertion failed: rvec_dec.cc:1058 check_addr_aligned
+[npusim 00:41.0] [user] » ISA: RV_VSTI, PC :0x9000d0d8a8 Address 0x00000814 is not aligned to 32 bytes
+[npusim 00:41.0] [user] » [ERROR] rvec_dec.cc:1054 check_addr_aligned ISA: RV_VSTI, PC: 0x9000d0d8ac Address 0x00000818 is not aligned to 32 bytes
+[npusim 00:41.0] [user] » Assertion failed: rvec_dec.cc:1058 check_addr_aligned
+[npusim 00:41.0] [user] » ISA: RV_VSTI, PC :0x9000d0d8ac Address 0x00000818 is not aligned to 32 bytes
+[npusim 00:41.0] [user] » [ERROR] rvec_dec.cc:1054 check_addr_aligned ISA: RV_VSTI, PC: 0x9000d0d8b0 Address 0x0000081C is not aligned to 32 bytes
+[npusim 00:41.0] [user] » Assertion failed: rvec_dec.cc:1058 check_addr_aligned
+[npusim 00:41.0] [user] » ISA: RV_VSTI, PC :0x9000d0d8b0 Address 0x0000081C is not aligned to 32 bytes
+[npusim 00:41.7] [phase] phase → task 0 done
+[npusim 00:41.8] [user] » Parallel Simulation: All threads are joined.
+[npusim 00:41.8] [phase] phase → model stopped
+[npusim 00:44.6] [user] » 2026-12-11 17:01:02  [TileLang:tilelang.jit.kernel:INFO] (kernel.py:142): TileLang begins to compile kernel `sv9w_s2_main` with `out_idx=-1`
+[npusim 00:44.6] [user] » 2026-12-11 17:01:14  [TileLang:tilelang.jit.kernel:INFO] (kernel.py:150): TileLang completes to compile kernel `sv9w_s2_main`
+[npusim 00:44.6] [user] » PASS sv9w_s2_e512_k8_t64_keep max_abs=0.000e+00 so=/mnt/fluxdata/onasismelchiorjeyakumar/workspace/pto-analysis/Tilelang/ST/ST-Analysis/SV9.SkillsTest/runs/rec-
+[npusim 00:44.6] [user] » SO /mnt/fluxdata/onasismelchiorjeyakumar/workspace/pto-analysis/Tilelang/ST/ST-Analysis/SV9.SkillsTest/runs/rec-simd-s2-e512-k8-t64-keep/kernel.so
+[2026-12-11 09:01:28] [INFO] USER_APP executed successfully in 45.81s
+[2026-12-11 09:01:28] [INFO] Archived 1 *instr.bin file(s) to /mnt/fluxdata/onasismelchiorjeyakumar/workspace/pto-analysis/Tilelang/ST/ST-Analysis/SV9.SkillsTest/runs/rec-simd-s2-e512-k8-t64-keep/npusim/npusim_20261211170042_sv9w_s2_e.py/record
+────────────────────────────────────────────────────────────────────────
+Simulation SUCCESS  ·  run time 45.8s  ·  hardware sim 10.41s / 2.39s / 3.43s
+
+Artifacts
+  archive   /mnt/fluxdata/onasismelchiorjeyakumar/workspace/pto-analysis/Tilelang/ST/ST-Analysis/SV9.SkillsTest/runs/rec-simd-s2-e512-k8-t64-keep/npusim/npusim_20261211170042_sv9w_s2_e.py
+  log       /mnt/fluxdata/onasismelchiorjeyakumar/workspace/pto-analysis/Tilelang/ST/ST-Analysis/SV9.SkillsTest/runs/rec-simd-s2-e512-k8-t64-keep/npusim/npusim_20261211170042_sv9w_s2_e.py/npusim.log
+
+Next
+  $ npusim report -e /mnt/fluxdata/onasismelchiorjeyakumar/workspace/pto-analysis/Tilelang/ST/ST-Analysis/SV9.SkillsTest/runs/rec-simd-s2-e512-k8-t64-keep/npusim/npusim_20261211170042_sv9w_s2_e.py
+────────────────────────────────────────────────────────────────────────
