@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="760" viewBox="0 0 1360 760" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+<rect width="1360" height="760" fill="#ffffff"/>
+<rect x="150" y="100.0" width="1150" height="509.3" fill="#3A9188" opacity="0.06"/>
+<rect x="150" y="609.3" width="1150" height="40.7" fill="#E8833A" opacity="0.08"/>
+<text x="136" y="614.3" text-anchor="end" font-size="15" fill="#6B7280">1</text>
+<line x1="150" y1="507.4" x2="1300" y2="507.4" stroke="#E5E7EB" stroke-width="1"/>
+<text x="136" y="512.4" text-anchor="end" font-size="15" fill="#6B7280">1.5</text>
+<line x1="150" y1="405.6" x2="1300" y2="405.6" stroke="#E5E7EB" stroke-width="1"/>
+<text x="136" y="410.6" text-anchor="end" font-size="15" fill="#6B7280">2</text>
+<line x1="150" y1="303.7" x2="1300" y2="303.7" stroke="#E5E7EB" stroke-width="1"/>
+<text x="136" y="308.7" text-anchor="end" font-size="15" fill="#6B7280">2.5</text>
+<line x1="150" y1="201.9" x2="1300" y2="201.9" stroke="#E5E7EB" stroke-width="1"/>
+<text x="136" y="206.9" text-anchor="end" font-size="15" fill="#6B7280">3</text>
+<line x1="150" y1="100.0" x2="1300" y2="100.0" stroke="#E5E7EB" stroke-width="1"/>
+<text x="136" y="105.0" text-anchor="end" font-size="15" fill="#6B7280">3.5</text>
+<line x1="150" y1="609.3" x2="1300" y2="609.3" stroke="#6B7280" stroke-width="1.5" stroke-dasharray="7 5"/>
+<line x1="150" y1="650.0" x2="1300" y2="650.0" stroke="#9CA3AF" stroke-width="1.5"/>
+<line x1="293.8" y1="650.0" x2="293.8" y2="658.0" stroke="#9CA3AF" stroke-width="1.5"/>
+<text x="293.8" y="684.0" text-anchor="middle" font-size="16" fill="#374151">1</text>
+<line x1="581.2" y1="650.0" x2="581.2" y2="658.0" stroke="#9CA3AF" stroke-width="1.5"/>
+<text x="581.2" y="684.0" text-anchor="middle" font-size="16" fill="#374151">8</text>
+<line x1="868.8" y1="650.0" x2="868.8" y2="658.0" stroke="#9CA3AF" stroke-width="1.5"/>
+<text x="868.8" y="684.0" text-anchor="middle" font-size="16" fill="#374151">16</text>
+<line x1="1156.2" y1="650.0" x2="1156.2" y2="658.0" stroke="#9CA3AF" stroke-width="1.5"/>
+<text x="1156.2" y="684.0" text-anchor="middle" font-size="16" fill="#374151">32</text>
+<text x="725.0" y="728.0" text-anchor="middle" font-size="16" fill="#374151">K</text>
+<text x="1284" y="130.0" text-anchor="end" font-size="15" font-weight="600" fill="#2F7D6B">SIMD better</text>
+<text x="1284" y="635.3" text-anchor="end" font-size="15" font-weight="600" fill="#B4571F">SIMT better</text>
+<polyline points="293.8,149.3 581.2,610.6 868.8,334.0 1156.2,290.2" fill="none" stroke="#2E6FAF" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="293.8" cy="149.3" r="7.5" fill="#ffffff" stroke="#2E6FAF" stroke-width="3"><title>N=2048  K=1  ratio 3.258  (SIMT 619 / SIMD 190)</title></circle>
+<text x="293.8" y="133.3" text-anchor="middle" font-size="16" font-weight="700" fill="#2E6FAF">3.26</text>
+<circle cx="581.2" cy="610.6" r="7.5" fill="#ffffff" stroke="#2E6FAF" stroke-width="3"><title>N=2048  K=8  ratio 0.994  (SIMT 620 / SIMD 624)</title></circle>
+<text x="581.2" y="594.6" text-anchor="middle" font-size="16" font-weight="700" fill="#2E6FAF">0.99</text>
+<circle cx="868.8" cy="334.0" r="7.5" fill="#ffffff" stroke="#2E6FAF" stroke-width="3"><title>N=2048  K=16  ratio 2.351  (SIMT 2577 / SIMD 1096)</title></circle>
+<text x="868.8" y="318.0" text-anchor="middle" font-size="16" font-weight="700" fill="#2E6FAF">2.35</text>
+<circle cx="1156.2" cy="290.2" r="7.5" fill="#ffffff" stroke="#2E6FAF" stroke-width="3"><title>N=2048  K=32  ratio 2.566  (SIMT 5235 / SIMD 2040)</title></circle>
+<text x="1156.2" y="274.2" text-anchor="middle" font-size="16" font-weight="700" fill="#2E6FAF">2.57</text>
+<line x1="870" y1="52" x2="914" y2="52" stroke="#2E6FAF" stroke-width="3.5"/>
+<circle cx="892" cy="52" r="6.5" fill="#ffffff" stroke="#2E6FAF" stroke-width="2.6"/>
+<text x="926" y="58" font-size="16" fill="#111827">N=2048</text>
+<text x="150" y="46" font-size="22" font-weight="700" fill="#111827">SIMT / SIMD VF ratio across K (N=2048)</text>
+</svg>
